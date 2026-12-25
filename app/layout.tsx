@@ -3,7 +3,7 @@ import { cover, display, text } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Merry Christmas, the long way",
+  title: "Merry Christmas, Mom",
   description: "A pop-up card that opens into a drive up the California coast, from San Francisco to Mendocino.",
 };
 

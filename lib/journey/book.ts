@@ -74,8 +74,7 @@ export function makeBook(coverFont: string) {
 
   const pageArt = SPREADS.map((s) => art(PAGE_W * 2, PAGE_D, s.page, { ground: s.ground, centered: true, res: 120 }));
   const cover = art(PAGE_W, PAGE_D, (p) => {
-    p.text("#15161a", "MERRY CHRISTMAS", 0, -2.42, 0.29, coverFont, 0);
-    p.text("#15161a", "Homarus americanus, a long way from home", 0, -2.78, 0.17, coverFont, 0);
+    p.text("#15161a", "MERRY CHRISTMAS, MOM", 0, -2.62, 0.31, coverFont, 0);
   }, { ground: "#fdfcf8", centered: true, res: 150 });
 
   // Sheets: 0 is the cover, then one page between each pair of spreads.
@@ -123,9 +122,7 @@ export function makeBook(coverFont: string) {
 
   const taxi = makeCar("robotaxi");
   taxi.group.scale.setScalar(0.4);
-  const suv = makeCar("suv");
-  suv.group.scale.setScalar(0.27);
-  group.add(taxi.group, suv.group);
+  group.add(taxi.group);
 
   const finaleLobster = makeLobster({ rim: true, hat: true });
   finaleLobster.group.scale.setScalar(0.36);
@@ -140,7 +137,7 @@ export function makeBook(coverFont: string) {
   /**
    * `turned` counts sheets turned: 0 is closed, 1 is open at the first spread.
    */
-  function update(turned: number, t: number, ride: number) {
+  function update(turned: number, t: number) {
     const angle = sheets.map((_, i) => {
       const u = clamp(turned - i);
       return u * Math.PI;
@@ -170,29 +167,17 @@ export function makeBook(coverFont: string) {
     lobster.wave(t, 0.7);
     lobster.group.visible = turned < 0.6;
 
-    // The driverless ride: along the street in San Francisco, past the lagoon at the Palace
-    const cityOpen = openness(0);
-    const palaceOpen = openness(1);
-    const on = Math.max(cityOpen, palaceOpen);
+    // The driverless ride, along the street in front of the houses
+    const on = openness(0);
     taxi.group.visible = on > 0.01;
     if (on > 0.01) {
       const span = 8.6;
       const x = ((t * 0.95 + 3) % span) - span / 2;
       const edge = smooth(4.3, 3.7, Math.abs(x));
-      taxi.group.position.set(x, 0.01, 2.2 - Math.sqrt(x * x + 0.3) * 0.36 + (cityOpen > palaceOpen ? 0 : 0.9));
+      taxi.group.position.set(x, 0.01, 2.2 - Math.sqrt(x * x + 0.3) * 0.36);
       taxi.group.rotation.y = -Math.PI / 2 + (0.36 * x) / Math.sqrt(x * x + 0.3);
       taxi.group.scale.setScalar(0.4 * on * Math.max(0.001, edge));
       taxi.update(t, t * 0.95 / 0.4);
-    }
-    // The white SUV on the bridge deck. `ride` 0..1 takes it across.
-    const bridgeOpen = openness(2);
-    suv.group.visible = bridgeOpen > 0.01;
-    if (suv.group.visible) {
-      const x = -1.5 + ride * 4.6 + Math.sin(t * 0.5) * 0.12;
-      suv.group.position.set(x, 1.3, 0.52 - Math.abs(x) * 0.14);
-      suv.group.rotation.y = -Math.PI / 2;
-      suv.group.scale.setScalar(0.27 * bridgeOpen);
-      suv.update(t, x / 0.27);
     }
     const end = openness(N - 1);
     finaleSpot.visible = end > 0.01;
@@ -202,12 +187,14 @@ export function makeBook(coverFont: string) {
       finaleSpot.scale.setScalar(Math.max(0.001, end));
       finaleLobster.wave(t, 1.3);
     }
-    table.update(t);
+    // The first frames are just the card; the lights are saved for the end
+    table.lights.visible = turned > 1;
+    if (table.lights.visible) table.update(t);
   }
   return { group, update, table };
 }
 
-/** A dark tabletop with a string of Christmas lights curled around the card. */
+/** A plain dark tabletop, and a string of Christmas lights for the last page. */
 function makeTable() {
   const group = new THREE.Group();
   const y = -THICK * (SPREADS.length + 1.5);
@@ -216,6 +203,8 @@ function makeTable() {
   top.receiveShadow = true;
   group.add(top);
 
+  const lights = new THREE.Group();
+  group.add(lights);
   const pts: THREE.Vector3[] = [];
   const rnd = seeded(5);
   const COUNT = 34;
@@ -226,7 +215,7 @@ function makeTable() {
   }
   const curve = new THREE.CatmullRomCurve3(pts);
   const wire = solid(new THREE.TubeGeometry(curve, 260, 0.03, 5), card("#0d2b25"));
-  group.add(wire);
+  lights.add(wire);
   const colors = [C.orange, C.poppy, "#58c7c1", C.pink, "#fff0c2"];
   const mats = colors.map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.6 }));
   const bulb = new THREE.SphereGeometry(0.13, 10, 8).scale(1, 1, 1.6);
@@ -242,14 +231,15 @@ function makeTable() {
     const tan = curve.getTangent((i + 0.5) / COUNT);
     const b = solid(bulb, mats[i % colors.length], at.x + tan.z * 0.18, y + 0.12, at.z - tan.x * 0.18);
     b.rotation.y = Math.atan2(tan.z, -tan.x);
-    group.add(b);
+    lights.add(b);
     const h = new THREE.Mesh(halo, halos[i % colors.length]);
     h.position.set(b.position.x, y + 0.015, b.position.z);
-    group.add(h);
+    lights.add(h);
   }
   return {
     group,
     top,
+    lights,
     update(t: number) {
       colors.forEach((_, i) => {
         const k = 0.7 + 0.3 * Math.sin(t * 1.4 + i * 1.3);

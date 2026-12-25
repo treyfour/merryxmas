@@ -20,39 +20,31 @@ export const STOPS: Stop[] = [
     line: "",
     invite: "Back to the cover",
     travelling: "Closing the card",
-    n: -52,
+    n: -130,
   },
   {
     id: "san-francisco",
     name: "San Francisco",
-    line: "It starts with a ride in a car that has no driver.",
+    line: "First, a ride in a car with no driver.",
     invite: "Open the card",
     travelling: "Opening the card",
-    n: -52,
-  },
-  {
-    id: "palace",
-    name: "Palace of Fine Arts",
-    line: "Past the lagoon, then into the trees of the Presidio.",
-    invite: "Turn the page to the Palace of Fine Arts",
-    travelling: "Turning the page",
-    n: -38,
+    n: -130,
   },
   {
     id: "golden-gate",
     name: "Golden Gate Bridge",
     line: "Out of the city and into the fog.",
-    invite: "Turn the page to the Golden Gate",
-    travelling: "Turning the page",
-    n: -14,
+    invite: "Drive through the city",
+    travelling: "Driving to the Golden Gate",
+    n: -12,
   },
   {
     id: "tomales-bay",
     name: "Tomales Bay",
-    line: "Oysters grow in floating rows, right out on the water.",
-    invite: "Drive over the bridge",
+    line: "Oysters straight off the dock. Shuck your own.",
+    invite: "Cross the bridge",
     travelling: "Driving to Tomales Bay",
-    n: 92,
+    n: 84.5,
   },
   {
     id: "bodega-bay",
@@ -71,32 +63,31 @@ export const STOPS: Stop[] = [
     n: 254,
   },
   {
-    id: "redwoods",
-    name: "The redwoods",
-    line: "The road ducks inland and the trees take over.",
-    invite: "Turn into the redwoods",
-    travelling: "Driving into the redwoods",
-    n: 330,
-  },
-  {
-    id: "mendocino",
-    name: "Mendocino",
-    line: "Made it. Pizza tonight.",
-    invite: "Drive the last stretch to Mendocino",
+    id: "heritage-house",
+    name: "Heritage House",
+    line: "Mendocino at last. Fire lit, movie on.",
+    invite: "Drive through the redwoods to Mendocino",
     travelling: "Driving to Mendocino",
-    n: 436,
+    n: 431,
   },
   {
     id: "merry-christmas",
-    name: "Merry Christmas",
+    name: "Merry Christmas, Mom",
     line: "San Francisco to Mendocino, the long way.",
     invite: "Finish the card",
     travelling: "Back to the card",
-    n: 436,
+    n: 431,
   },
 ];
 
+/** Places we pass without stopping. Their names show while the car goes by. */
+export const PASSING = [
+  { name: "The Presidio", from: -82, to: -52 },
+  { name: "The Russian River", from: 208, to: 228 },
+  { name: "The redwoods", from: 290, to: 352 },
+];
+
 /** Stops up to and including this one happen on the pop-up pages. */
-export const LAST_BOOK_STOP = 3;
+export const LAST_BOOK_STOP = 1;
 /** Stops from here on are back in the card. */
-export const FINALE_STOP = 9;
+export const FINALE_STOP = 7;

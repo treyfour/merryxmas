@@ -33,12 +33,15 @@ function track(keys: Key[]) {
 
 /** Highway 1. x and height of the road at each point north. */
 export const roadX = track([
-  [-70, -6], [-52, -4], [-38, 1], [-28, 0], [6, 0], [20, 5], [34, 9], [48, 6], [62, 9], [78, 5], [92, 5], [106, 7], [122, 11],
+  [-215, 0], [-131, 0],
+  // The crooked street
+  [-127.5, 2.1], [-124, -2.1], [-120.5, 2.1], [-117, -2.1], [-113.5, 2.1], [-110, 0],
+  [-100, 0], [-88, -1], [-76, -5], [-64, -4], [-50, 1], [-38, 1], [-28, 0], [6, 0], [20, 5], [34, 9], [48, 6], [62, 9], [78, 9.5], [92, 11.5], [106, 11], [122, 11],
   [138, 8], [152, 12], [166, 11], [180, 8], [196, 4], [210, 8], [222, 9], [234, 4], [246, 1.5], [258, 2], [270, 0], [282, 5],
   [294, 14], [306, 21], [316, 17], [326, 24], [336, 20], [346, 26], [356, 19], [368, 8], [380, 4], [394, 6], [408, 9], [420, 7], [432, 2], [446, -2], [470, 3], [500, 0],
 ]);
 export const roadY = track([
-  [-70, 2], [-40, 2.4], [-28, 4.6], [4, 4.6], [20, 5.2], [40, 6.5], [58, 4], [78, 1.7], [106, 1.7], [125, 3.4], [145, 4],
+  [-215, 3], [-202, 3], [-184, 8.4], [-169, 4.6], [-150, 10], [-131, 10.4], [-108, 4], [-94, 5.4], [-78, 7.4], [-60, 6.2], [-42, 5.2], [-28, 4.6], [4, 4.6], [20, 5.2], [40, 6.5], [58, 4], [78, 1.7], [106, 1.7], [125, 3.4], [145, 4],
   [160, 2], [176, 2], [195, 4.4], [212, 3.2], [234, 3.8], [246, 8.6], [272, 8.6], [292, 6.4], [310, 5.4], [345, 5.4], [366, 6.6], [392, 6], [406, 4.6], [414, 4.6], [430, 4.6], [500, 5],
 ]);
 export const roadAt = (n: number, out = new THREE.Vector3()) => out.set(roadX(n), roadY(n), -n);
@@ -55,6 +58,9 @@ const cliff = track([
 const hillHeight = track([
   [-70, 3], [-20, 4], [10, 13], [50, 10], [90, 7], [130, 8], [170, 5], [200, 8], [230, 12], [260, 14], [300, 13], [340, 13], [380, 9], [430, 7], [500, 7],
 ]);
+/** Cross streets in the city. */
+export const CROSSINGS = [-196, -177, -160, -141, -100];
+
 const riverN = (x: number) => 222 + 5 * Math.sin(x * 0.07) + x * 0.06;
 const bigRiverN = (x: number) => 409 + 4 * Math.sin(x * 0.06);
 
@@ -82,10 +88,11 @@ const fbm = (x: number, y: number) => noise(x, y) * 0.6 + noise(x * 2.1 + 7, y *
 function inland(x: number, n: number) {
   const ripple = (noise(x * 0.35, n * 0.35) - 0.5) * 2.4;
   const marin = Math.min(x - shore(n), (n - 3) * 0.9) + ripple * smooth(4, 14, Math.abs(x - roadX(n)) + (n > 8 ? 10 : 0));
-  const city = Math.min(x + 18, -25 - n, 26 - x) + ripple * 0.6;
+  const wide = smooth(-25, -95, n) * 34;
+  const city = Math.min(x + 18 + wide, -25 - n, 26 + wide - x) + ripple * 0.6;
   let d = Math.max(marin, city);
   // San Francisco Bay, east of the Marin hills
-  if (n < 48) d = Math.min(d, n > -10 ? 34 + Math.max(0, n - 8) * 1.4 - x : d);
+  if (n < 48) d = Math.min(d, n > -14 ? 14 + Math.max(0, n - 8) * 1.4 - x : d);
   // Tomales Bay: a long thin slot behind the Point Reyes peninsula
   if (n > 55 && n < 140) {
     const c = -9 + (n - 95) * 0.06;
@@ -106,6 +113,12 @@ export function landHeight(x: number, n: number) {
   const d = inland(x, n);
   let h: number;
   if (d <= 0) h = d;
+  else if (n < -26) {
+    // The city: every block climbs and drops with the street
+    const off = Math.abs(x - roadX(n));
+    h = 0.05 + smooth(0, 4, d) * (roadY(n) - 0.3 + smooth(16, 40, off) * 4 * fbm(x * 0.06, n * 0.05));
+    h += 13 * (1 - smooth(4, 22, Math.hypot(x + 42, n + 165)));
+  }
   else {
     const top = cliff(n);
     const steep = top > 3 ? 1.6 : 5;
@@ -113,7 +126,7 @@ export function landHeight(x: number, n: number) {
     const east = smooth(8, 40, x - roadX(n));
     const wild = smooth(3, 16, d);
     h += hillHeight(n) * wild * (east * (0.25 + 0.95 * fbm(x * 0.045, n * 0.04)) + 0.1 * smooth(4, 12, Math.abs(x - roadX(n))) * (x > roadX(n) ? 1 : 0.15) * noise(x * 0.12, n * 0.12));
-    if (n > 60 && n < 130 && x < -15) h += 6.5 * smooth(1, 12, d) * fbm(x * 0.09, n * 0.07);
+    if (n > 60 && n < 130 && x < -15) h += 11 * smooth(1, 16, d) * fbm(x * 0.09, n * 0.07);
     const off = Math.abs(x - roadX(n));
     h = lerp(roadY(n) - 0.3, h, smooth(1.5, 6.5, off));
   }
@@ -167,7 +180,7 @@ export function foldableShadow(mesh: THREE.Mesh, kind: "land" | "standing") {
 
 const X0 = -76;
 const X1 = 78;
-const N0 = -70;
+const N0 = -215;
 const N1 = 490;
 const STEP = 0.8;
 export const LAND = { X0, X1, N0, N1 };
@@ -175,6 +188,7 @@ export const LAND = { X0, X1, N0, N1 };
 const col = (hex: string) => new THREE.Color(hex);
 const PAL = {
   sand: col("#efd9a7"),
+  street: [col("#e6d6b4"), col("#dccaa6"), col("#eedfc2")],
   stone: [col("#b98a5c"), col("#a77a52"), col("#c59a6b")],
   dark: [col("#5a4a48"), col("#6a5650")],
   grass: [col("#7fae5c"), col("#6ea159"), col("#92bb66"), col("#5f9355")],
@@ -188,6 +202,7 @@ function sheetColor(level: number, x: number, n: number, out: THREE.Color) {
   if (level === 0) return out.copy(PAL.sand);
   const rock = ROCKS.some(([rx, rn, r]) => Math.hypot(x - rx, n - rn) < r + 1.4);
   if (rock) return out.copy(PAL.dark[level % 2]);
+  if (n < -86) return out.copy(x < -28 ? PAL.grass[level % 4] : PAL.street[level % 3]);
   if (y < cliff(n) - 1.1) return out.copy(PAL.stone[level % 3]);
   const wood = smooth(284, 300, n) * (1 - smooth(356, 372, n));
   const dry = smooth(150, 180, n) * (1 - smooth(270, 290, n)) * 0.45 + smooth(-10, 10, n) * (1 - smooth(50, 80, n)) * 0.3;
@@ -369,7 +384,7 @@ export function makeSea(depth: THREE.Texture) {
 }
 
 /** The road deck, with a skirt so it reads as a thick strip of card. */
-export function makeRoad() {
+export function makeRoad(from: number, to: number, fold = true) {
   const g = new THREE.Group();
   const strip = (half: number, lift: number, skirt: number, color: string, dash = false) => {
     const pos: number[] = [];
@@ -383,9 +398,9 @@ export function makeRoad() {
       return [roadX(n) + Math.cos(h) * off, roadY(n) + y, -n - Math.sin(h) * off];
     };
     const S = 0.75;
-    for (let n = -66; n < 468; n += S) {
+    for (let n = from; n < to; n += S) {
       if (dash && Math.round(n / S) % 4 > 1) continue;
-      const m = n + S;
+      const m = Math.min(to, n + S);
       quad(edge(n, -half, lift), edge(n, half, lift), edge(m, -half, lift), edge(m, half, lift), [0, 1, 0]);
       if (skirt) {
         quad(edge(n, -half, lift), edge(m, -half, lift), edge(n, -half, -skirt), edge(m, -half, -skirt), [-1, 0, 0]);
@@ -395,10 +410,10 @@ export function makeRoad() {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-    const mesh = new THREE.Mesh(geo, foldable(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }), "land"));
+    const mesh = new THREE.Mesh(geo, fold ? foldable(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }), "land") : new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
     mesh.receiveShadow = true;
     mesh.castShadow = !!skirt;
-    if (skirt) foldableShadow(mesh, "land");
+    if (skirt && fold) foldableShadow(mesh, "land");
     g.add(mesh);
   };
   strip(1.55, 0.02, 0.9, "#f6ecd6");

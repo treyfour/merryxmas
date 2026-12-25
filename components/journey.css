@@ -60,6 +60,25 @@
   text-wrap: pretty;
 }
 
+/* The names of places that go by without a stop */
+.passing {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + clamp(14px, 3vw, 32px));
+  left: clamp(14px, 3vw, 36px);
+  margin: 0;
+  padding: 9px 16px 10px;
+  background: var(--paper);
+  box-shadow: 0 1px 0 #d8d0bd, 0 8px 18px rgb(16 24 40 / 0.24);
+  font: 400 clamp(20px, 2.4vw, 27px) / 1.1 var(--font-place), "Arial Black", sans-serif;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: opacity 0.35s, transform 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.passing[data-shown="false"] {
+  opacity: 0;
+  transform: perspective(700px) rotateX(-80deg);
+}
+
 .dock {
   position: absolute;
   left: 0;
@@ -365,6 +384,6 @@
   .journey .ticket { min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slip, .loading, .pins { transition-duration: 0.01s; }
+  .slip, .passing, .loading, .pins { transition-duration: 0.01s; }
   .ticket svg { animation: none; }
 }

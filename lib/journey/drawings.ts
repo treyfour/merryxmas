@@ -4,7 +4,7 @@ import type { DOG, Look } from "./people";
 type Pt = [number, number];
 
 /** One traveller, about 1.7 units tall at height 1. `wind` blows hair and hood. */
-export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { wind?: number; holding?: "pizza"; wave?: boolean } = {}) {
+export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { wind?: number; wave?: boolean } = {}) {
   const w = o.wind ?? 0;
   const h = look.height * s;
   const X = (v: number) => x + v * s;
@@ -32,13 +32,8 @@ export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { win
     const [hx, hy] = pts[pts.length - 1];
     p.disc(look.skin, hx, hy, 0.07 * s, undefined, 0.01);
   };
-  if (o.holding === "pizza") {
-    arm([[X(-0.24), Y(0.98)], [X(-0.32), Y(0.76)], [X(-0.2), Y(0.68)]]);
-    arm([[X(0.24), Y(0.98)], [X(0.32), Y(0.76)], [X(0.2), Y(0.68)]]);
-  } else {
-    arm([[X(-0.22), Y(0.98)], [X(-0.34), Y(0.56)]]);
-    arm(o.wave ? [[X(0.22), Y(0.98)], [X(0.46), Y(1.12)], [X(0.5), Y(1.45)]] : [[X(0.22), Y(0.98)], [X(0.36), Y(0.58)]]);
-  }
+  arm([[X(-0.22), Y(0.98)], [X(-0.34), Y(0.56)]]);
+  arm(o.wave ? [[X(0.22), Y(0.98)], [X(0.46), Y(1.12)], [X(0.5), Y(1.45)]] : [[X(0.22), Y(0.98)], [X(0.36), Y(0.58)]]);
   // Jacket
   p.poly(look.jacket, [[X(-0.24), Y(1.08)], [X(0.24), Y(1.08)], [X(0.29 + w * 0.05), Y(0.46)], [X(-0.28), Y(0.46)]], 0.03);
   if (look.quilted) {
@@ -105,25 +100,6 @@ export function dog(p: Pen, d: typeof DOG, x: number, y: number, s = 1) {
   p.line(C.white, [[X(0.17), Y(0.4)], [X(0.295), Y(0.4)]], 0.018 * s, 0);
 }
 
-/** A pizza seen from the front, tilted up so you can read it. */
-export function pizza(p: Pen, x: number, y: number, r: number, squash = 1) {
-  p.disc("#c97a35", x, y, r, r * squash, 0.05);
-  p.disc("#f2b24a", x, y, r * 0.86, r * 0.86 * squash, 0.02);
-  p.disc("#f7cf6b", x, y, r * 0.78, r * 0.78 * squash, 0.01);
-  for (let i = 0; i < 8; i++) {
-    const a = i * 2.4;
-    const d = r * (0.18 + 0.44 * ((i * 0.37) % 1));
-    p.disc("#c93a27", x + Math.cos(a) * d, y + Math.sin(a) * d * squash, r * 0.12, r * 0.12 * squash, 0.015);
-    p.disc("#3f7d46", x + Math.cos(a + 1) * d * 1.1, y + Math.sin(a + 1) * d * squash * 1.1, r * 0.06, r * 0.035, 0.01);
-  }
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 4 + 0.2;
-    p.line("rgba(140,70,20,.45)", [
-      [x - Math.cos(a) * r, y - Math.sin(a) * r * squash], [x + Math.cos(a) * r, y + Math.sin(a) * r * squash],
-    ], r * 0.025, 0);
-  }
-}
-
 export function victorian(p: Pen, x: number, y: number, w: number, h: number, color: string, trim: string, lit = false) {
   const glass = lit ? "#ffd873" : "#35566b";
   p.rect(color, x - w / 2, y, w, h * 0.7, 0.06);
@@ -175,12 +151,6 @@ export function gull(p: Pen, x: number, y: number, s: number) {
   p.poly(C.white, [[x - s, y + s * 0.35], [x - s * 0.45, y + s * 0.42], [x, y], [x + s * 0.45, y + s * 0.42], [x + s, y + s * 0.35], [x + s * 0.4, y + s * 0.2], [x, y - s * 0.18], [x - s * 0.4, y + s * 0.2]], 0.05);
 }
 
-export function swan(p: Pen, x: number, y: number, s: number) {
-  p.line(C.white, [[x + 0.3 * s, y + 0.15 * s], [x + 0.42 * s, y + 0.4 * s], [x + 0.32 * s, y + 0.62 * s], [x + 0.42 * s, y + 0.72 * s]], 0.1 * s, 0.03);
-  p.poly(C.poppy, [[x + 0.45 * s, y + 0.75 * s], [x + 0.6 * s, y + 0.68 * s], [x + 0.45 * s, y + 0.67 * s]], 0.01);
-  p.poly(C.white, [[x - 0.5 * s, y + 0.38 * s], [x - 0.3 * s, y], [x + 0.25 * s, y], [x + 0.38 * s, y + 0.18 * s], [x, y + 0.3 * s]], 0.04);
-}
-
 export function waterTower(p: Pen, x: number, y: number, s: number, color: string, tank: string) {
   p.poly(color, [[x - 0.32 * s, y], [x + 0.32 * s, y], [x + 0.2 * s, y + 1.3 * s], [x - 0.2 * s, y + 1.3 * s]], 0.06);
   p.line(C.white, [[x - 0.27 * s, y + 0.3 * s], [x + 0.22 * s, y + 1.05 * s]], 0.03 * s, 0);
@@ -188,4 +158,34 @@ export function waterTower(p: Pen, x: number, y: number, s: number, color: strin
   p.rect(C.white, x - 0.34 * s, y + 1.28 * s, 0.68 * s, 0.07 * s, 0.04);
   p.rect(tank, x - 0.27 * s, y + 1.35 * s, 0.54 * s, 0.46 * s, 0.05);
   p.poly(color, [[x - 0.34 * s, y + 1.8 * s], [x + 0.34 * s, y + 1.8 * s], [x, y + 2.1 * s]], 0.05);
+}
+
+/** A sheet of theatre waves, each with a white cap and a curl. */
+export function waves(p: Pen, w: number, h: number, body: string, light: string, seed: number) {
+  const r = seeded(seed);
+  const crests: [number, number, number][] = [];
+  for (let x = -w / 2 + 0.6; x < w / 2 - 0.5; x += 1.35) crests.push([x, h * (0.5 + r() * 0.22), 0.72 + r() * 0.3]);
+  p.puffs(body, crests, 0.1, 0.1);
+  crests.forEach(([x, y, rr]) => {
+    p.puffs(C.white, [[x - rr * 0.5, y + rr * 0.62, rr * 0.4], [x, y + rr * 0.8, rr * 0.42], [x + rr * 0.5, y + rr * 0.6, rr * 0.36]], undefined, 0.05);
+    p.line(light, Array.from({ length: 12 }, (_, i) => {
+      const a = i * 0.42 - 0.3;
+      return [x + Math.cos(a) * rr * (0.62 - i * 0.04), y + Math.sin(a) * rr * (0.62 - i * 0.04) - 0.1] as Pt;
+    }), 0.07, 0);
+  });
+}
+
+/** A calmer sheet of sea: a scalloped edge, with rings inside each scallop. */
+export function swell(p: Pen, w: number, h: number, body: string, light: string, shift: number) {
+  const r = 1.75;
+  const step = 2.5;
+  const at: [number, number, number][] = [];
+  for (let x = -w / 2 + r + 0.2 + shift; x < w / 2 - r; x += step) at.push([x, h - r - 0.2, r]);
+  p.puffs(body, at, 0.1, 0.12);
+  for (const [x, y] of at) for (const k of [0.74, 0.46]) {
+    p.line(light, Array.from({ length: 15 }, (_, i) => {
+      const a = 0.35 + (i / 14) * (Math.PI - 0.7);
+      return [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k] as Pt;
+    }), 0.13, 0);
+  }
 }

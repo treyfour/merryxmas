@@ -4,22 +4,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Engine, Frame } from "@/lib/journey/engine";
 import { LAST_BOOK_STOP, STOPS } from "@/lib/journey/stops";
 
-type View = { stop: number; moving: boolean; target: number; map: boolean };
+type View = { stop: number; moving: boolean; target: number; map: boolean; passing: string };
 
 /** Stops that have a place on the map: not the cover, not the last page. */
 const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, -1);
 /** Label offsets on the map, so neighbours never cover each other. Negative is below, or to the left. */
-const STEM = [-46, 86, 42, 86, 42, 86, 42, 42];
-const SIDE = [34, -34, 34, 34, 34, 34, 34, 34];
+const STEM = [42, 86, 42, 86, 42, 42];
+const SIDE = [34, 34, 34, 34, 34, 34];
 /** How far each label slides along its stem, in percent of its width. */
-const SHIFT = [-30, -22, -14, -50, -50, -50, -50, -62];
+const SHIFT = [-30, -40, -50, -50, -50, -62];
 
 export function Journey({ fonts }: { fonts: { display: string; cover: string } }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
   const suv = useRef<HTMLDivElement>(null);
   const pins = useRef<(HTMLButtonElement | null)[]>([]);
-  const [view, setView] = useState<View>({ stop: 0, moving: false, target: 0, map: false });
+  const [view, setView] = useState<View>({ stop: 0, moving: false, target: 0, map: false, passing: "" });
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [looked, setLooked] = useState(false);
   const { display, cover } = fonts;
@@ -32,8 +32,8 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
         if (el) el.style.transform = `translate(${f.pins[i].x.toFixed(1)}px, ${f.pins[i].y.toFixed(1)}px)`;
       });
     }
-    const next = { stop: Math.round(f.p), moving: f.moving, target: f.target, map: f.map > 0.5 };
-    setView((v) => (v.stop === next.stop && v.moving === next.moving && v.target === next.target && v.map === next.map ? v : next));
+    const next = { stop: Math.round(f.p), moving: f.moving, target: f.target, map: f.map > 0.5, passing: f.moving ? f.passing : "" };
+    setView((v) => (v.stop === next.stop && v.moving === next.moving && v.target === next.target && v.map === next.map && v.passing === next.passing ? v : next));
   }, []);
 
   // Build the world once the lettering is ready, since signs are drawn with it
@@ -153,6 +153,10 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
     };
   }, [state, advance, onward, mapOpen]);
 
+  // Keep the words while the label fades out
+  const [lastPassed, setLastPassed] = useState("");
+  if (view.passing && view.passing !== lastPassed) setLastPassed(view.passing);
+
   const here = STOPS[view.stop];
   const last = view.stop === STOPS.length - 1;
   const forward = view.target >= view.stop;
@@ -166,7 +170,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
     return (
       <main className="journey">
         <div className="loading" style={{ pointerEvents: "auto" }}>
-          <strong>Merry Christmas</strong>
+          <strong>Merry Christmas, Mom</strong>
           <p>This card needs 3D graphics (WebGL), and this browser has them turned off. Try it in another browser or on a phone.</p>
         </div>
       </main>
@@ -181,6 +185,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
         <h1>{view.map ? "The whole way" : here.name}</h1>
         <p>{view.map ? "Pick a place to jump there." : here.line}</p>
       </div>
+      <p className="passing" data-shown={view.passing !== "" && !view.map} aria-hidden="true">{view.passing || lastPassed}</p>
       <p className="sr" aria-live="polite">{view.moving ? "" : `${here.name}. ${here.line}`}</p>
 
       <div className="pins" data-shown={view.map}>

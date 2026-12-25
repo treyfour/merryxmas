@@ -1,6 +1,6 @@
 # The long way up
 
-A paper greeting card you can open. The front is an engraved lobster. Inside, three pop-up pages show San Francisco, the Palace of Fine Arts and the Golden Gate Bridge. Drive over the bridge and the card goes full screen: a paper coastline that folds up around the car all the way to Mendocino, then back into the card.
+A paper greeting card you can open. The front is an engraved lobster. Inside is a pop-up San Francisco. Dive into its street and the card goes full screen: a paper city, the Presidio, the Golden Gate Bridge side-on, then a coastline that folds up around the car all the way to a cottage in Mendocino, and back into the card.
 
 ```bash
 npm install
@@ -30,11 +30,15 @@ Everything is drawn in code. There are no image or 3D model files.
 | Weather, light and time of day at each stop | `AIR` in `lib/journey/atmosphere.ts` |
 | Camera framing at each stop | `HEROES` in `lib/journey/engine.ts` |
 | The shape of the coast and road | `lib/journey/coast.ts` |
-| Boats, waves, houses, trees | `lib/journey/scenery.ts` |
+| The city | `lib/journey/city.ts` |
+| The side-on bridge | `lib/journey/bridge.ts` |
+| The oyster farm | `lib/journey/tomales.ts` |
+| The cottage, the fire and the film | `lib/journey/cottage.ts` |
+| Everything else along the road | `lib/journey/scenery.ts` |
 
 ## How it works
 
-- **One number runs the story.** `p` goes from 0 (closed card) to 9 (last page). `draw(p, time)` in `engine.ts` works out the whole picture from it, so any moment can be drawn on its own.
+- **One number runs the story.** `p` goes from 0 (closed card) to 7 (last page). `draw(p, time)` in `engine.ts` works out the whole picture from it, so any moment can be drawn on its own.
 - **The pop-ups are real pop-up geometry.** `VFold` in `book.ts` solves the V-fold used in paper pop-up books, so every sheet stays rigid as the page turns.
 - **The coast is a stack of contour sheets.** `coast.ts` cuts a height map into layers of card. A small shader keeps everything ahead of the car folded flat.
 - **React only handles the words and buttons.** `components/Journey.tsx` starts the engine and passes it taps, scrolls and drags.

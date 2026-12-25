@@ -11,6 +11,8 @@ type Air = {
   /** Sun direction: compass bearing in degrees (270 is west) and height. */
   bearing: number;
   height: number;
+  /** Where the paper sun (or moon) hangs in the sky: bearing in degrees. */
+  disc: number;
   light: number;
   ambient: number;
   ground: string;
@@ -20,19 +22,25 @@ type Air = {
 };
 
 const AIR: Air[] = [
-  // Morning fog lifting off the bridge
-  { p: 3.4, top: "#6fb4c4", mid: "#b9dcd9", low: "#fbe9c9", sun: "#fff0cf", bearing: 120, height: 34, light: 2.3, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0.1, night: 0 },
-  { p: 4, top: "#7fbcc9", mid: "#c5dfd8", low: "#fde4b8", sun: "#ffedc6", bearing: 215, height: 36, light: 2.3, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0, night: 0 },
+  // A clear morning in the city
+  { p: 1, disc: 110, top: "#5fb0cf", mid: "#aedbe0", low: "#fdebc8", sun: "#fff0cf", bearing: 118, height: 40, light: 2.4, ambient: 1.65, ground: "#a89a80", rain: 0, storm: 0, night: 0 },
+  { p: 1.6, disc: 110, top: "#5fb0cf", mid: "#aedbe0", low: "#fdebc8", sun: "#fff0cf", bearing: 118, height: 40, light: 2.4, ambient: 1.65, ground: "#8a9a80", rain: 0, storm: 0, night: 0 },
+  // Side-on at the bridge, with the light behind us
+  { p: 2, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fbdcae", sun: "#ffe9c4", bearing: 112, height: 32, light: 2.4, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0.1, night: 0 },
+  { p: 3, disc: 292, top: "#7fbcc9", mid: "#c5dfd8", low: "#fde4b8", sun: "#ffedc6", bearing: 185, height: 38, light: 2.3, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0, night: 0 },
   // Soft rain in the harbour
-  { p: 5, top: "#7e9aa8", mid: "#afc1c4", low: "#e3e2d6", sun: "#e8eef0", bearing: 215, height: 48, light: 1.35, ambient: 2.0, ground: "#74898c", rain: 0.8, storm: 0.15, night: 0 },
+  { p: 4, disc: 292, top: "#7e9aa8", mid: "#afc1c4", low: "#e3e2d6", sun: "#e8eef0", bearing: 215, height: 48, light: 1.35, ambient: 2.0, ground: "#74898c", rain: 0.8, storm: 0.15, night: 0 },
   // Big surf under a bright break in the clouds
-  { p: 6, top: "#6b8593", mid: "#a3b6bc", low: "#f3dfbd", sun: "#fff0d6", bearing: 200, height: 38, light: 1.9, ambient: 1.75, ground: "#7a8f8c", rain: 0.3, storm: 1, night: 0 },
-  { p: 6.6, top: "#7ba08f", mid: "#b7cfa8", low: "#f8e4a8", sun: "#ffe3a0", bearing: 160, height: 50, light: 2.2, ambient: 2.0, ground: "#8a9a6c", rain: 0.2, storm: 0.3, night: 0 },
-  { p: 7, top: "#6d9a84", mid: "#a9c89c", low: "#fae7a4", sun: "#ffe19a", bearing: 165, height: 50, light: 2.6, ambient: 2.7, ground: "#9aa36c", rain: 0, storm: 0.2, night: 0 },
-  // The coast road at sunset
-  { p: 7.45, top: "#454f8c", mid: "#dd7a72", low: "#ffc06b", sun: "#ffb46a", bearing: 262, height: 20, light: 2.5, ambient: 1.3, ground: "#6b5676", rain: 0, storm: 0.45, night: 0.35 },
-  { p: 7.8, top: "#1f2860", mid: "#4a4a92", low: "#c5709a", sun: "#c9b6ff", bearing: 235, height: 32, light: 1.4, ambient: 1.2, ground: "#3a3f70", rain: 0, storm: 0.25, night: 0.85 },
-  { p: 8, top: "#151c48", mid: "#222f68", low: "#454d90", sun: "#cdd6ff", bearing: 205, height: 40, light: 1.35, ambient: 1.25, ground: "#39406f", rain: 0, storm: 0.15, night: 1 },
+  { p: 5, disc: 292, top: "#6b8593", mid: "#a3b6bc", low: "#f3dfbd", sun: "#fff0d6", bearing: 200, height: 38, light: 1.9, ambient: 1.75, ground: "#7a8f8c", rain: 0.3, storm: 1, night: 0 },
+  // Green light under the redwoods
+  { p: 5.25, disc: 292, top: "#6d9a84", mid: "#a9c89c", low: "#fae7a4", sun: "#ffe19a", bearing: 165, height: 50, light: 2.6, ambient: 2.6, ground: "#9aa36c", rain: 0, storm: 0.3, night: 0 },
+  { p: 5.46, disc: 300, top: "#7f9a80", mid: "#d0c890", low: "#ffd98a", sun: "#ffd58a", bearing: 215, height: 36, light: 2.6, ambient: 2.3, ground: "#a08f60", rain: 0, storm: 0.3, night: 0 },
+  // Out of the trees into sunset over the water, then dusk, then stars
+  { p: 5.62, disc: 330, top: "#4c5596", mid: "#e5806c", low: "#ffbf66", sun: "#ffae62", bearing: 296, height: 9, light: 2.8, ambient: 1.6, ground: "#7d6078", rain: 0, storm: 0.45, night: 0.05 },
+  { p: 5.7, disc: 330, top: "#3f468c", mid: "#d0657a", low: "#ff9d66", sun: "#ff9a62", bearing: 292, height: 5, light: 2.4, ambient: 1.5, ground: "#6b5480", rain: 0, storm: 0.4, night: 0.25 },
+  { p: 5.8, disc: 318, top: "#232c68", mid: "#5c4a90", low: "#c0708c", sun: "#c79ac8", bearing: 255, height: 24, light: 1.5, ambient: 1.25, ground: "#4d4573", rain: 0, storm: 0.3, night: 0.7 },
+  { p: 5.92, disc: 292, top: "#121944", mid: "#222f6a", low: "#4c4f92", sun: "#cdd6ff", bearing: 215, height: 36, light: 1.1, ambient: 1.1, ground: "#363d6a", rain: 0, storm: 0.2, night: 1 },
+  { p: 6, disc: 292, top: "#10163c", mid: "#1d2960", low: "#3d4684", sun: "#c4cfff", bearing: 205, height: 40, light: 1.05, ambient: 1.05, ground: "#323963", rain: 0, storm: 0.15, night: 1 },
 ];
 
 export function airAt(p: number) {
@@ -48,6 +56,7 @@ export function airAt(p: number) {
     top: mix(a.top, b.top), mid: mix(a.mid, b.mid), low: mix(a.low, b.low), sun: mix(a.sun, b.sun), ground: mix(a.ground, b.ground),
     // North is -z, east is +x
     dir: new THREE.Vector3(Math.sin(bearing) * Math.cos(height), Math.sin(height), -Math.cos(bearing) * Math.cos(height)),
+    disc: (lerp(a.disc, b.disc, t) * Math.PI) / 180,
     light: lerp(a.light, b.light, t), ambient: lerp(a.ambient, b.ambient, t),
     rain: lerp(a.rain, b.rain, t), storm: lerp(a.storm, b.storm, t), night: lerp(a.night, b.night, t),
   };
@@ -57,13 +66,13 @@ export function airAt(p: number) {
 export function makeSky() {
   const u = {
     top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() },
-    sun: { value: new THREE.Color() }, night: { value: 0 }, time: { value: 0 },
+    sun: { value: new THREE.Color() }, night: { value: 0 }, time: { value: 0 }, disc: { value: 0 },
   };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: u,
     vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader: /* glsl */ `
-      varying vec3 d; uniform vec3 top, mid, low, sun; uniform float night, time;
+      varying vec3 d; uniform vec3 top, mid, low, sun; uniform float night, time, disc;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
       float level(vec3 v, float a){
         float w = .018*sin(a*5.+1.) + .011*sin(a*13.) + .005*sin(a*31.);
@@ -76,8 +85,8 @@ export function makeSky() {
         float above = level(normalize(v + vec3(0., .008, 0.)), a);
         vec3 c = b < .5 ? mix(low, mid, b*2.) : mix(mid, top, b*2.-1.);
         c *= above > b + .01 ? .9 : 1.;
-        // Sun or moon low in the west, over the water
-        vec3 s = normalize(vec3(-.93, mix(.16, .33, night), -.38));
+        // Sun or moon, low over the water
+        vec3 s = normalize(vec3(sin(disc), mix(.13, .33, night), -cos(disc)));
         float r = acos(clamp(dot(v, s), -1., 1.));
         float size = mix(1., .62, night);
         if (r < .21*size && night < .75) c = mix(c, sun, .35*(1.-night));
@@ -112,7 +121,7 @@ export function makeSky() {
     dome, clouds,
     update(air: ReturnType<typeof airAt>, eye: THREE.Vector3, t: number) {
       u.top.value.copy(air.top); u.mid.value.copy(air.mid); u.low.value.copy(air.low);
-      u.sun.value.copy(air.sun); u.night.value = air.night; u.time.value = t;
+      u.sun.value.copy(air.sun); u.night.value = air.night; u.time.value = t; u.disc.value = air.disc;
       dome.position.copy(eye);
       tint.set("#ffffff").lerp(air.mid, 0.28 + air.rain * 0.3 + air.night * 0.5);
       for (const m of mats) m.color.copy(tint);
