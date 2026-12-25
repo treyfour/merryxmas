@@ -101,7 +101,7 @@ export const STOPS: Stop[] = [
 
 /** Places we pass without stopping. Their names show while the car goes by. */
 export const PASSING = [
-  { name: "Look, no driver", from: -200, to: -176 },
+  { name: "Driving itself", from: -200, to: -176 },
   { name: "Up Divisadero", from: -172, to: -151 },
   { name: "Down to the Marina", from: -146, to: -114 },
   { name: "The Presidio", from: -84, to: -42 },
