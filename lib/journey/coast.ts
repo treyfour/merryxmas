@@ -33,12 +33,12 @@ function track(keys: Key[]) {
 
 /** Highway 1. x and height of the road at each point north. */
 export const roadX = track([
-  [-215, 0], [-96, 0], [-84, -1.5], [-66, -4], [-48, -1], [-38, 0], [-28, 0], [6, 0], [20, 5], [34, 9], [48, 6], [62, 9], [78, 9.5], [92, 11.5], [106, 11], [122, 11],
+  [-215, 0], [-98, 0], [-86, -2], [-72, -10], [-58, -13], [-46, -7], [-36, -1], [-28, 0], [6, 0], [20, 5], [34, 9], [48, 6], [62, 9], [78, 9.5], [92, 11.5], [106, 11], [122, 11],
   [138, 8], [152, 12], [166, 11], [180, 8], [196, 4], [210, 8], [222, 9], [234, 4], [246, 1.5], [258, 2], [270, 0], [282, 5],
   [294, 14], [306, 21], [316, 17], [326, 24], [336, 20], [346, 26], [356, 19], [368, 8], [380, 4], [394, 6], [408, 9], [420, 7], [432, 2], [446, -2], [470, 3], [500, 0],
 ]);
 export const roadY = track([
-  [-215, 4], [-186, 4], [-162, 5.2], [-142, 8.6], [-124, 6.6], [-104, 5], [-80, 6.6], [-60, 6], [-42, 5.2], [-28, 4.6], [4, 4.6], [20, 5.2], [40, 6.5], [58, 4], [78, 1.7], [106, 1.7], [125, 3.4], [145, 4],
+  [-215, 6], [-196, 6.4], [-180, 10], [-166, 14.6], [-154, 18.4], [-148, 18.8], [-141, 16.6], [-126, 9.4], [-115, 4], [-107, 2.7], [-90, 2.6], [-76, 4.4], [-60, 6], [-44, 5.4], [-28, 4.6], [4, 4.6], [20, 5.2], [40, 6.5], [58, 4], [78, 1.7], [106, 1.7], [125, 3.4], [145, 4],
   [160, 2], [176, 2], [195, 4.4], [212, 3.2], [234, 3.8], [246, 8.6], [272, 8.6], [292, 6.4], [310, 5.4], [345, 5.4], [366, 6.6], [392, 6], [406, 4.6], [414, 4.8], [428, 7.7], [442, 7.9], [500, 6],
 ]);
 export const roadAt = (n: number, out = new THREE.Vector3()) => out.set(roadX(n), roadY(n), -n);
@@ -56,7 +56,7 @@ const hillHeight = track([
   [-70, 3], [-20, 4], [10, 13], [50, 10], [90, 7], [130, 8], [170, 5], [200, 8], [230, 12], [260, 14], [300, 13], [340, 13], [380, 9], [430, 7], [500, 7],
 ]);
 /** Cross streets in the city. */
-export const CROSSINGS = [-196, -177, -160, -141, -122, -103];
+export const CROSSINGS = [-196, -180, -148, -110];
 
 const riverN = (x: number) => 222 + 5 * Math.sin(x * 0.07) + x * 0.06;
 const bigRiverN = (x: number) => 409 + 4 * Math.sin(x * 0.06);
@@ -65,7 +65,7 @@ const bigRiverN = (x: number) => 409 + 4 * Math.sin(x * 0.06);
 export const ROCKS: [number, number, number, number][] = [
   [-11, 243, 1.9, 2.6], [-23, 252, 1.8, 3.4], [-19, 257.5, 1.8, 4.4], [-27, 261, 3, 5.4], [-19, 268, 2, 2.6], [-31, 247, 2, 2.2], [-14.5, 247.5, 1.2, 1.8],
   [-24, 240, 1.5, 1.8], [-35, 256, 1.6, 2.6], [-20, 278, 2.4, 3.6], [-15, 366, 1.9, 3], [-20, 374, 2.4, 3.8], [-14, 384, 1.4, 2], [-18, 200, 1.8, 2.8], [-14, 192, 1.2, 1.7],
-  [-38, 424, 2, 3], [-42, 434, 2.6, 4], [-38, 446, 1.6, 2.4], [-18, 26, 2, 3], [-20, 38, 1.5, 2.4],
+  [38, -46, 5.2, 3.4], [44, -48, 3, 2.4], [-38, 424, 2, 3], [-42, 434, 2.6, 4], [-38, 446, 1.6, 2.4], [-18, 26, 2, 3], [-20, 38, 1.5, 2.4],
 ];
 
 function hash(x: number, y: number) {
@@ -86,7 +86,9 @@ function inland(x: number, n: number) {
   const ripple = (noise(x * 0.35, n * 0.35) - 0.5) * 2.4;
   const marin = Math.min(x - shore(n), (n - 3) * 0.9) + ripple * smooth(4, 14, Math.abs(x - roadX(n)) + (n > 8 ? 10 : 0));
   const wide = smooth(-25, -95, n) * 20;
-  const city = Math.min(x + 18 + wide, -25 - n, 26 + wide - x) + ripple * 0.6;
+  // East of the Marina the land stops and the bay begins
+  const bayside = lerp(26 + wide, 10.5, smooth(-118, -106, n));
+  const city = Math.min(x + 18 + wide, -25 - n, bayside - x) + ripple * 0.6;
   let d = Math.max(marin, city);
   // San Francisco Bay, east of the Marin hills
   if (n < 48) d = Math.min(d, n > -14 ? 14 + Math.max(0, n - 8) * 1.4 - x : d);
@@ -108,7 +110,7 @@ export function landHeight(x: number, n: number) {
   else if (n < -26) {
     // The city: every block climbs and drops with the street
     const off = Math.abs(x - roadX(n));
-    h = 0.05 + smooth(0, 4, d) * (roadY(n) - 0.3 + smooth(16, 40, off) * 4 * fbm(x * 0.06, n * 0.05));
+    h = 0.05 + smooth(0, 3 + roadY(n) * 0.7, d) * (roadY(n) - 0.3 + smooth(16, 40, off) * 4 * fbm(x * 0.06, n * 0.05));
     h += 13 * (1 - smooth(4, 22, Math.hypot(x + 42, n + 165)));
   }
   else {
@@ -193,7 +195,7 @@ function sheetColor(level: number, x: number, n: number, out: THREE.Color) {
   if (level === 0) return out.copy(PAL.sand);
   const rock = ROCKS.some(([rx, rn, r]) => Math.hypot(x - rx, n - rn) < r + 1.4);
   if (rock) return out.copy(PAL.dark[level % 2]);
-  if (n < -86) return out.copy(x < -28 ? PAL.grass[level % 4] : PAL.street[level % 3]);
+  if (n < -86) return out.copy(x < -28 || (n > -106 && x > 1.5) ? PAL.grass[level % 4] : PAL.street[level % 3]);
   if (y < cliff(n) - 1.1) return out.copy(PAL.stone[level % 3]);
   const wood = smooth(284, 300, n) * (1 - smooth(356, 372, n));
   const dry = smooth(150, 180, n) * (1 - smooth(270, 290, n)) * 0.45 + smooth(-10, 10, n) * (1 - smooth(50, 80, n)) * 0.3;
@@ -321,6 +323,15 @@ export function makeSea(depth: THREE.Texture) {
       varying vec3 vW;
       uniform sampler2D uDepth; uniform float uTime, uStorm; uniform vec4 uBox;
       float shoreDist(vec2 p){
+        // Past the cut-out strip: the ocean coast carries on, and the bay sits behind the city
+        vec2 hi = uBox.xy + uBox.zw;
+        if (p.x > hi.x - 1. || p.y < uBox.y + 1. || p.y > hi.y - 1.) {
+          float ragged = 9.*sin(p.y*.035) + 5.*sin(p.y*.09 + 2.);
+          float ocean = p.y > 0. ? -12. + ragged - p.x : -38. + ragged - p.x;
+          float inner = p.y > uBox.y + 1. ? 1e3 : p.x - 46. - ragged * .5;
+          float bay = min(min(min(p.y + 330., 46. - p.y), 168. + ragged - .12*p.y - p.x), inner);
+          return max(max(ocean, bay) * .7, -1.);
+        }
         vec2 uv = (p - uBox.xy) / uBox.zw;
         float d = 24. - texture2D(uDepth, clamp(uv, 0.002, .998)).r * 25.;
         return d + max(0., uBox.x - p.x) ;
@@ -359,17 +370,19 @@ export function makeSea(depth: THREE.Texture) {
       float roll = fract(d / 3.4 + uTime * .16);
       float broken = smoothstep(.1, .5, sin(p.y*.55 + floor(d/3.4 + uTime*.16)*2.3));
       if (i > 1.5 && i < 4.5 && roll < .07 && broken > .5) c = vec3(.93,.97,.96);
-      // Beyond the cut-out coast the map is bare paper with contour lines
+      // Beyond the cut-out coast the land is flat paper with contour lines
       if (shoreDist(p) < .05) {
         float hill = 4.*sin(p.x*.021+1.)*sin(p.y*.017) + 2.*sin(p.x*.05+p.y*.031) + sin(p.y*.09-p.x*.04);
-        c = mix(vec3(.70,.60,.39), vec3(.80,.70,.47), smoothstep(.03, .07, abs(fract(hill * .8) - .5)));
+        float dry = smoothstep(-.4, 1., sin(p.x*.012 + 1.3*sin(p.y*.008)) + .3*sin(p.y*.02));
+        vec3 field = mix(vec3(.235,.41,.15), vec3(.60,.50,.24), dry);
+        c = field * mix(.8, 1., smoothstep(.03, .07, abs(fract(hill * .8) - .5)));
       }
       diffuseColor.rgb = c;
     `);
   };
-  const geo = new THREE.PlaneGeometry(900, 1400, 90, 140).rotateX(-Math.PI / 2);
+  const geo = new THREE.PlaneGeometry(2600, 2300, 180, 160).rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, 0.02, -210);
+  mesh.position.set(0, 0.02, -150);
   mesh.receiveShadow = true;
   return { mesh, uniforms };
 }
@@ -414,16 +427,18 @@ export function makeRoad(from: number, to: number, fold = true) {
 }
 
 /** The way we came, drawn over the map like a marker pen. */
-export function makeRoute(from: number, to: number) {
+export function makeRoute(from: number, to: number, dotted = false) {
   const pos: number[] = [];
   const S = 1.5;
-  for (let n = from; n < to; n += S) {
+  const half = 4.2;
+  for (let n = from, i = 0; n < to; n += S, i++) {
     const edge = (m: number, off: number) => {
       const h = roadHeading(m);
       return [roadX(m) + Math.cos(h) * off, roadY(m) + 0.4, -m - Math.sin(h) * off];
     };
-    const a = edge(n, -2.4), b = edge(n, 2.4), c = edge(n + S, -2.4), d = edge(n + S, 2.4);
-    pos.push(...a, ...b, ...c, ...b, ...d, ...c);
+    const a = edge(n, -half), b = edge(n, half), c = edge(n + S, -half), d = edge(n + S, half);
+    if (dotted && i % 8 > 3) pos.push(...a, ...a, ...a, ...a, ...a, ...a);
+    else pos.push(...a, ...b, ...c, ...b, ...d, ...c);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));

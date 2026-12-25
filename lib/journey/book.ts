@@ -68,7 +68,7 @@ function pageMaterial(tex: THREE.Texture, half: 0 | 1) {
 
 export type Book = ReturnType<typeof makeBook>;
 
-export function makeBook(coverFont: string) {
+export function makeBook(coverFont: string, displayFont: string) {
   const group = new THREE.Group();
   const paperEdge = card("#f4efe2");
 
@@ -109,7 +109,7 @@ export function makeBook(coverFont: string) {
   const spreads = SPREADS.map((s) => {
     const g = new THREE.Group();
     group.add(g);
-    const folds = s.layers.map((l) => new VFold(g, l.z, l.w, l.h, (l.sweep * Math.PI) / 180, l.draw));
+    const folds = s.layers.map((l) => new VFold(g, l.z, l.w, l.h, (l.sweep * Math.PI) / 180, (p) => l.draw(p, displayFont)));
     return { g, folds };
   });
 

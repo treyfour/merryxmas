@@ -1,6 +1,7 @@
 import { C, seeded, type Draw, type Pen } from "./paper";
 import { dog, fir, person, roundTree, sun, tower, victorian, waterTower } from "./drawings";
 import { CITY, COAST, DOG } from "./people";
+import { NEXT } from "./stops";
 
 /** One creased sheet standing across the spine. */
 export type Layer = {
@@ -11,7 +12,8 @@ export type Layer = {
   h: number;
   /** How far the wings sweep back, in degrees. More sweep pops up sooner. */
   sweep: number;
-  draw: Draw;
+  /** `font` is the display lettering, for signs. */
+  draw: (p: Pen, font: string) => void;
 };
 
 export type Spread = {
@@ -173,13 +175,22 @@ const finale: Spread = {
       },
     },
     {
-      z: 1.75, w: 3.6, h: 1.95, sweep: 17,
-      draw: (p) => {
+      z: 1.75, w: 4.4, h: 3.5, sweep: 17,
+      draw: (p, font) => {
         person(p, COAST[0], -1.45, 0, 0.98);
-        person(p, COAST[1], 1.45, 0, 0.98, { wave: true });
-        dog(p, DOG, 2.2, 0, 0.8);
+        person(p, COAST[1], 1.12, 0, 0.98, { wave: true });
+        dog(p, DOG, -2.35, 0, 0.8);
+        // The signpost: next time, which way?
+        p.rect("#8a5a38", 2.86, 0, 0.18, 3.35, 0.05);
+        NEXT.forEach((text, i) => {
+          const y = 2.88 - i * 0.68;
+          const right = i % 2 === 0;
+          const pts: [number, number][] = right ? [[1.7, y - 0.28], [3.98, y - 0.28], [4.3, y], [3.98, y + 0.28], [1.7, y + 0.28]] : [[4.2, y - 0.28], [1.92, y - 0.28], [1.6, y], [1.92, y + 0.28], [4.2, y + 0.28]];
+          p.poly([C.orange, C.poppy, C.teal][i % 3], pts, 0.06);
+          p.text(i % 3 === 1 ? C.ink : C.white, text, right ? 2.88 : 3.02, y - 0.01, 0.27, font, 0);
+        });
         // Presents
-        for (const [x, w, h, a, b] of [[-2.55, 0.7, 0.55, C.orange, C.butter], [-3.15, 0.45, 0.4, C.teal, C.white], [2.95, 0.5, 0.6, C.poppy, C.orangeDark], [3.36, 0.34, 0.36, C.pink, C.white]] as const) {
+        for (const [x, w, h, a, b] of [[-3.15, 0.7, 0.55, C.orange, C.butter], [-3.72, 0.45, 0.4, C.teal, C.white]] as const) {
           p.rect(a, x - w / 2, 0, w, h, 0.05);
           p.rect(b, x - 0.05, 0, 0.1, h, 0);
           p.disc(b, x - 0.09, h + 0.05, 0.1, 0.06, 0.02);

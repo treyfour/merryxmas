@@ -35,10 +35,4 @@ export const COAST: [Look, Look] = [
   { ...silver, jacket: "#2e2a33", hood: "#2e2a33", cap: "#ee93ad", trousers: "#23222b" },
 ];
 
-/** Cosy, on the sofa. */
-export const HOME: [Look, Look] = [
-  { ...tall, jacket: "#c4553a", trousers: "#57606b" },
-  { ...silver, jacket: "#3f8f95", trousers: "#23222b" },
-];
-
 export const DOG = { coat: "#f3dfc0", patch: "#d9a872", bandana: "#3f77c4", stripe: "#e2502e", leash: "#2f7fe0" };

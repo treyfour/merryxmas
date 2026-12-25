@@ -2,14 +2,16 @@ import * as THREE from "three";
 import { airAt, makeCurtain, makeRain, makeSky } from "./atmosphere";
 import { makeBook } from "./book";
 import { landHeight, makeLand, makeRoad, makeRoute, makeSea, roadAt, roadHeading, roadY, unfold } from "./coast";
-import { installCurve } from "./curve";
+import { installCurve, lean } from "./curve";
 import { clamp, lerp, smooth } from "./paper";
 import { lamps, makeScenery } from "./scenery";
-import { FINALE_STOP, LAST_BOOK_STOP, MAP_STOP, PASSING, STOPS } from "./stops";
+import { FINALE_STOP, LAST_BOOK_STOP, MAP_STOP, MARINA_STOP, PASSING, STOPS } from "./stops";
 import { makeCar } from "./vehicles";
 
 /** Seconds each leg takes, indexed by the stop it arrives at. */
-const LEG = [0, 3, 17, 8.5, 7, 8, 19, 11, 6];
+const LEG = [0, 3, 19, 15, 8.5, 7, 8, 19, 11, 6];
+/** How far north the dotted line runs past our last stop. */
+const NEXT_N = 545;
 /** Where in a leg the set changes behind the paper fog. */
 const INTO_COAST = LAST_BOOK_STOP + 0.16;
 const INTO_CARD = FINALE_STOP - 0.55;
@@ -19,13 +21,16 @@ const pose = (): Pose => ({ eye: new THREE.Vector3(), look: new THREE.Vector3(),
 
 /** The framing at each coast stop: what we look at, and from where. `wide` must fit across, even on a phone. */
 const HEROES: Record<string, { at: [x: number, y: number, n: number]; bearing: number; tilt: number; dist: number; wide?: number }> = {
+  // Down at the water, with the bridge we cross tomorrow in the distance
+  marina: { at: [3.4, 3.2, -98], bearing: 190, tilt: 19, dist: 23 },
   // Square on from the bay, so the bridge reads like a page of the book
   "golden-gate": { at: [0, 6.8, -12], bearing: 92, tilt: 5, dist: 41, wide: 28 },
   // High enough to look over the yard, so most of the picture is water
   "tomales-bay": { at: [-4, 0.6, 97.8], bearing: 103, tilt: 24, dist: 26 },
   "bodega-bay": { at: [-2, 1.8, 169], bearing: 138, tilt: 17, dist: 24 },
   jenner: { at: [-13, 5, 255], bearing: 204, tilt: 10, dist: 27 },
-  "heritage-house": { at: [-9, 9.3, 436.8], bearing: 145, tilt: 8, dist: 13.4, wide: 7.8 },
+  // From the air: the lit cottage, the edge of the cliff and the sea
+  "heritage-house": { at: [-13.5, 7.4, 435.5], bearing: 146, tilt: 25, dist: 36 },
 };
 
 export type Frame = {
@@ -75,7 +80,7 @@ export function createEngine(
   scene.add(hemi, sun, sun.target);
 
   // --- The card
-  const book = makeBook(fonts.cover);
+  const book = makeBook(fonts.cover, fonts.display);
   scene.add(book.group);
 
   // --- The coast
@@ -84,10 +89,13 @@ export function createEngine(
   const sea = makeSea(land.depth);
   const scenery = makeScenery(fonts.display);
   const car = makeCar("suv");
+  const taxi = makeCar("robotaxi");
+  const senses = makeSenses();
   const sky = makeSky();
   const rain = makeRain();
   const route = makeRoute(STOPS[LAST_BOOK_STOP].n, STOPS[MAP_STOP].n);
-  coast.add(route.mesh, land.group, sea.mesh, makeRoad(-213, 468), scenery.group, car.group, sky.dome, sky.clouds, rain.mesh);
+  const onward = makeRoute(STOPS[MAP_STOP].n + 6, NEXT_N, true);
+  coast.add(route.mesh, onward.mesh, land.group, sea.mesh, makeRoad(-213, 468), scenery.group, car.group, taxi.group, senses.group, sky.dome, sky.clouds, rain.mesh);
   scene.add(coast);
   const curtain = makeCurtain(camera);
   const fog = new THREE.Fog("#ffffff", 60, 260);
@@ -160,28 +168,32 @@ export function createEngine(
     return out;
   };
 
-  /** High over the city, looking north: streets, then trees, then the land runs out at the bridge. */
+  /** Round the front of the robotaxi to look in at the empty driver's seat, then back behind it. `k` runs 0 to 1. */
+  const taxiPose = (n: number, k: number, out: Pose) => {
+    const t = tall();
+    roadAt(n, v);
+    v.y += 1.05;
+    return orbit(out, v, -22 - 158 * k, 15 + Math.sin(k * Math.PI) * 27, lerp(4 + t * 1.8, 8.5, k * k * k), 40 + t * 16);
+  };
+  /** High over the Marina, looking north: the green runs out, and there is the bridge. */
   const cityPose = (n: number, out: Pose) => {
     const t = tall();
-    out.eye.set(9, 44 + t * 14, -(n - 40 - t * 14));
-    out.look.set(1, 0, -(n + 24));
+    out.eye.set(7, 34 + t * 14, -(n - 40 - t * 14));
+    out.look.set(-1, 0, -(n + 26));
     out.fov = 46 + t * 22;
     return out;
   };
-  /** From the cottage window to the whole route, in one pull. `u` runs 0 to 1. */
+  /** From the bluff to the whole route, in one pull. `u` runs 0 to 1. */
   const risePose = (u: number, out: Pose) => {
     const h = HEROES["heritage-house"];
     const t = tall();
-    const wide = camera.aspect > 1;
     const lens = 36 + t * 24;
-    const half = Math.tan((lens * Math.PI) / 360);
-    // bearing, tilt, distance, and what we look at: the room, the headland, the map
+    const [mapN, mapX, mapDist] = mapFrame(lens);
+    // bearing, tilt, distance, and what we look at: the cottage, the headland, the map
     const keys = [
-      [h.bearing, h.tilt + t * 8, fit(h.wide ?? 8, lens, h.dist), h.at[0] + t * 1.5, h.at[1], h.at[2]],
-      [138, 30, 78 + t * 40, -24, 2, 434],
-      wide
-        ? [90, 54, Math.max(380 / (half * camera.aspect), 105 / half), -28, 0, 128]
-        : [180, 73, Math.max(450 / half, 85 / (half * camera.aspect)), 12, 0, 95],
+      [h.bearing, h.tilt + t * 8, h.dist * (1 + t * 0.35), h.at[0] + t * 1.5, h.at[1], h.at[2]],
+      [148, 30, 84 + t * 40, -24, 2, 434],
+      [180, 76, mapDist, mapX, 0, mapN],
     ];
     const a = smooth(0, 0.46, u);
     const b = smooth(0.5, 1, u);
@@ -195,10 +207,11 @@ export function createEngine(
   const B = pose();
   const K = pose();
   const P = pose();
-  const labelAt = STOPS.map((s) => roadAt(s.n));
+  // One more pin than there are stops: the road that carries on north
+  const labelAt = [...STOPS.map((s) => roadAt(s.n)), roadAt(NEXT_N)];
   let passing = "";
   let pinned = false;
-  const pins = STOPS.map(() => ({ x: 0, y: 0 }));
+  const pins = labelAt.map(() => ({ x: 0, y: 0 }));
 
   /** Everything on screen is worked out from where we are in the story, `p`. */
   function draw(p: number, t: number, map: number) {
@@ -254,33 +267,63 @@ export function createEngine(
       lamps.window.emissiveIntensity = 0;
     } else {
       // --- On the coast
+      const toMarina = p <= MARINA_STOP;
+      const toBridge = !toMarina && p < MARINA_STOP + 1;
+      const parked = STOPS[MARINA_STOP].n - 5.5;
       let n: number;
-      if (p <= INTO_COAST) n = STOPS[Math.round(p)].n;
-      else if (p < LAST_BOOK_STOP + 1) {
-        n = lerp(STOPS[LAST_BOOK_STOP].n, STOPS[LAST_BOOK_STOP + 1].n, easeDrive((u - 0.12) / 0.88));
-      } else if (p >= FINALE_STOP - 1) n = STOPS[FINALE_STOP - 1].n;
+      if (toMarina) n = lerp(STOPS[LAST_BOOK_STOP].n, STOPS[MARINA_STOP].n, p === MARINA_STOP ? 1 : easeDrive((u - 0.12) / 0.88));
+      else if (p >= MAP_STOP - 1) n = STOPS[MAP_STOP - 1].n;
+      else if (toBridge) n = lerp(parked, STOPS[i + 1].n, easeDrive((u - 0.12) / 0.88));
       else n = lerp(STOPS[i].n, STOPS[i + 1].n, easeDrive(u));
 
       passing = PASSING.find((s) => n > s.from && n < s.to)?.name ?? "";
-      // The city, the shore and the bridge stand up ahead of us as we climb
-      const aerial = smooth(-147, -102, n);
-      const reach = n < -20 ? 54 + 70 * smooth(-147, -100, n) : 62 - 26 * smooth(0, 0.2, u) * (1 - smooth(0.72, 1, u));
+      // Around the city things stand up well ahead, so the bay and the bridge are there when we top the hill
+      const reach = p < MARINA_STOP + 1 ? 54 + 90 * smooth(-168, -118, n) - 24 * smooth(-50, -20, n) : 62 - 26 * smooth(0, 0.2, u) * (1 - smooth(0.72, 1, u));
       unfold.value = mapOn || p > MAP_STOP - 1 ? 1000 : n + reach;
-      roadAt(n, car.group.position);
-      car.group.position.y += 0.06;
-      const slope = Math.atan2(roadY(n + 0.8) - roadY(n - 0.8), 1.6);
-      car.group.rotation.set(slope, roadHeading(n), 0, "YXZ");
+      const drive = (c: typeof car, at: number, side = 0) => {
+        roadAt(at, c.group.position);
+        c.group.position.x += side;
+        c.group.position.y += 0.06;
+        c.group.rotation.set(Math.atan2(roadY(at + 0.8) - roadY(at - 0.8), 1.6), roadHeading(at), 0, "YXZ");
+      };
+      // The SUV waits at the kerb by the Marina until we are dropped off
+      const suvN = toMarina ? parked : n;
+      drive(car, suvN, 2.35 * (1 - smooth(parked, parked + 7, suvN)));
       car.group.visible = !mapOn;
-      car.update(t, n, u > 0.02 && u < 0.98 ? 1.5 : 0.8);
+      car.update(t, suvN, u > 0.02 && u < 0.98 ? 1.5 : 0.8);
+      // The robotaxi drops us off, then turns round and goes back over the hill by itself
+      const back = toBridge ? smooth(0.02, 0.44, u) * 74 : 0;
+      const taxiN = toMarina ? n : STOPS[MARINA_STOP].n + (back < 8 ? 2.4 * Math.sin((back / 8) * Math.PI) : 8 - back);
+      taxi.group.visible = !mapOn && (toMarina || (toBridge && u < 0.6));
+      if (taxi.group.visible) {
+        // A U-turn, then up the other side of the street
+        const turn = clamp(back / 8);
+        drive(taxi, taxiN, -1.25 * smooth(0, 1, turn));
+        taxi.group.rotation.y += Math.PI * smooth(0, 1, turn);
+        if (turn === 1) taxi.group.rotation.x *= -1;
+        taxi.update(t, toMarina ? n : back);
+      }
+      senses.update(t, taxiN, !mapOn && toMarina ? smooth(0.12, 0.24, u || 1) * (1 - smooth(0.86, 0.96, u || 1)) : 0);
 
       if (p <= INTO_COAST || mapOn) {
         chasePose(n, 0, P);
-      } else if (p < LAST_BOOK_STOP + 1) {
-        // A few quiet blocks at street level, then up over the rooftops
+      } else if (toMarina) {
+        // Look in at the empty front seat, come round behind, then over the top and down to the bay
+        const k = p === MARINA_STOP ? 1 : u;
+        taxiPose(n, smooth(0.31, 0.55, k), A);
+        const crest = smooth(-164, -148, n) * (1 - smooth(-136, -112, n));
         chasePose(n, 0, K);
-        cityPose(n, A);
-        mixPose(K, A, aerial, K);
-        heroPose(LAST_BOOK_STOP + 1, B);
+        K.eye.y += crest * 3.4;
+        K.look.lerp(roadAt(n + 26, v), crest * 0.45);
+        mixPose(A, K, smooth(0.5, 0.6, k), K);
+        heroPose(MARINA_STOP, B);
+        mixPose(K, B, smooth(0.8, 1, k), P);
+      } else if (toBridge) {
+        // One car goes home, the other pulls out; then we climb and head for the water's edge
+        heroPose(MARINA_STOP, A);
+        cityPose(n, K);
+        mixPose(A, K, smooth(0.12, 0.42, u), K);
+        heroPose(MARINA_STOP + 1, B);
         // Swing out over the water to see the bridge side-on
         mixPose(K, B, smooth(0.74, 1, u), P);
       } else if (p >= FINALE_STOP - 1) {
@@ -318,9 +361,10 @@ export function createEngine(
       const near = 1 - clamp(Math.abs(n - 254) / 46);
       sea.uniforms.uStorm.value = mapOn ? 0.12 : Math.max(air.storm * 0.35, near * near);
       sea.uniforms.uTime.value = t;
-      scenery.update(t, mapOn ? 9999 : n);
+      scenery.update(t, mapOn ? 9999 : n, p);
       if (mapOn) route.update(n, 1);
-      else route.update(lerp(STOPS[LAST_BOOK_STOP].n, n, smooth(0.6, 0.98, p - MAP_STOP + 1)), p > MAP_STOP - 1 ? smooth(0.56, 0.62, p - MAP_STOP + 1) : 0);
+      onward.update(NEXT_N, !mapOn && p > MAP_STOP - 1 ? smooth(0.9, 0.99, p - MAP_STOP + 1) : 0);
+      if (!mapOn) route.update(lerp(STOPS[LAST_BOOK_STOP].n, n, smooth(0.6, 0.98, p - MAP_STOP + 1)), p > MAP_STOP - 1 ? smooth(0.56, 0.62, p - MAP_STOP + 1) : 0);
 
       if (mapOn) {
         hemi.color.set("#fff6ea"); hemi.groundColor.set("#6d9a90"); hemi.intensity = 1.8;
@@ -341,7 +385,7 @@ export function createEngine(
     }
 
     camera.near = mapOn ? 200 : Math.max(0.1, (P.eye.y - 40) * 0.1);
-    camera.far = mapOn || P.eye.y > 100 ? 3000 : 700;
+    camera.far = mapOn || P.eye.y > 100 ? 9000 : 700;
     camera.fov = P.fov;
     camera.position.copy(P.eye);
     camera.lookAt(P.look);
@@ -356,27 +400,28 @@ export function createEngine(
     pinned = mapOn || (p > MAP_STOP - 0.05 && p < MAP_STOP + 0.2);
     if (pinned) {
       labelAt.forEach((at, k) => {
-        v.copy(at).project(camera);
+        v.copy(at);
+        v.x += lean(-at.z, camera.position.y);
+        v.project(camera);
         pins[k].x = ((v.x + 1) / 2) * width;
         pins[k].y = ((1 - v.y) / 2) * height;
       });
     }
   }
 
-  /** The whole coast at once: north to the right on wide screens, up on tall ones. */
+  /** Where the map view centres, north and east, and how far back it has to be. */
+  function mapFrame(lens: number): [n: number, x: number, dist: number] {
+    const half = Math.tan((lens * Math.PI) / 360);
+    const phone = camera.aspect < 1;
+    // Leave room under the coast for the buttons
+    return [phone ? 118 : 96, phone ? -146 : -225, Math.max((phone ? 520 : 535) / half, 275 / (half * camera.aspect))];
+  }
+  /** The whole coast at once, north at the top. */
   function mapPose(out: Pose) {
     out.fov = 20;
-    const half = Math.tan((10 * Math.PI) / 180);
-    const len = 760;
-    if (camera.aspect > 1) {
-      const d = Math.max(len / 2 / (half * camera.aspect), 210 / 2 / half);
-      out.look.set(-28, 0, -128);
-      out.eye.set(-28 + d * Math.sin(0.62), d * Math.cos(0.62), -128);
-    } else {
-      const d = Math.max(900 / 2 / half, 170 / 2 / (half * camera.aspect));
-      out.look.set(12, 0, -95);
-      out.eye.set(12, d * Math.cos(0.3), -95 + d * Math.sin(0.3));
-    }
+    const [n, x, d] = mapFrame(20);
+    out.look.set(x, 0, -n);
+    out.eye.set(x, d * Math.sin(1.33), -n + d * Math.cos(1.33));
   }
 
   function aimSun(dir: THREE.Vector3, at: THREE.Vector3, r: number) {
@@ -529,4 +574,34 @@ function easeDrive(v: number) {
   if (x < r) return (k * x * x) / (2 * r);
   if (x > 1 - r) return 1 - (k * (1 - x) * (1 - x)) / (2 * r);
   return k * (x - r / 2);
+}
+
+/** What the robotaxi sees: rings from its sensor, and the path it has picked lit up on the road ahead. */
+function makeSenses() {
+  const group = new THREE.Group();
+  const glow = () => new THREE.MeshBasicMaterial({ color: "#3fe0d2", transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const arrow = new THREE.ShapeGeometry(new THREE.Shape([[-0.5, 0], [0, 0.42], [0.5, 0], [0.5, 0.26], [0, 0.68], [-0.5, 0.26]].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2);
+  const arrows = Array.from({ length: 9 }, () => new THREE.Mesh(arrow, glow()));
+  const ring = new THREE.RingGeometry(0.94, 1, 48).rotateX(-Math.PI / 2);
+  const rings = Array.from({ length: 3 }, () => new THREE.Mesh(ring, glow()));
+  group.add(...arrows, ...rings);
+  const update = (t: number, n: number, k: number) => {
+    group.visible = k > 0.01;
+    if (!group.visible) return;
+    arrows.forEach((m, i) => {
+      const ahead = 1.7 + ((i + ((t * 1.6) % 1)) * 0.95);
+      roadAt(n + ahead, m.position);
+      m.position.y += 0.13;
+      m.rotation.set(Math.atan2(roadY(n + ahead + 0.5) - roadY(n + ahead - 0.5), 1), roadHeading(n + ahead), 0, "YXZ");
+      m.material.opacity = k * 0.9 * smooth(1.6, 2.6, ahead) * (1 - smooth(6.5, 10.2, ahead));
+    });
+    rings.forEach((m, i) => {
+      const grow = (t * 0.5 + i / 3) % 1;
+      roadAt(n, m.position);
+      m.position.y += 1.65;
+      m.scale.setScalar(0.4 + grow * 4.2);
+      m.material.opacity = k * 0.7 * (1 - grow);
+    });
+  };
+  return { group, update };
 }

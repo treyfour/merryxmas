@@ -8,11 +8,8 @@ type View = { stop: number; moving: boolean; target: number; map: boolean; passi
 
 /** Stops that have a place on the map: not the cover, the zoom out or the last page. */
 const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, MAP_STOP);
-/** Label offsets on the map, so neighbours never cover each other. Negative is below, or to the left. */
-const STEM = [42, 86, 42, 86, 42, 42];
-const SIDE = [34, 34, 34, 34, 34, 34];
-/** How far each label slides along its stem, in percent of its width. */
-const SHIFT = [-30, -40, -50, -50, -50, -62];
+/** Where the dotted line goes after the last place. Its pin sits after all the stops. */
+const ONWARD = STOPS.length;
 
 export function Journey({ fonts }: { fonts: { display: string; cover: string } }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -27,7 +24,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
   const onFrame = useCallback((f: Frame) => {
     suv.current?.style.setProperty("--at", `${(f.p / (STOPS.length - 1)) * 100}%`);
     if (f.pinned) {
-      PLACES.forEach(({ i }, k) => {
+      [...PLACES.map(({ i }) => i), ONWARD].forEach((i, k) => {
         const el = pins.current[k];
         if (el) el.style.transform = `translate(${f.pins[i].x.toFixed(1)}px, ${f.pins[i].y.toFixed(1)}px)`;
       });
@@ -183,7 +180,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
       <canvas ref={canvas} aria-label="A pop-up card that opens into a drive up the California coast" />
 
       <div className="slip" data-shown={state === "ready" && (view.map || (!view.moving && view.stop > 0))}>
-        <h1>{view.map ? "The whole way" : here.name}</h1>
+        <h1>{view.map ? "Our whole drive" : here.name}</h1>
         <p>{view.map ? "Pick a place to jump there." : here.line}</p>
       </div>
       <p className="passing" data-shown={view.passing !== "" && !view.map} aria-hidden="true">{view.passing || lastPassed}</p>
@@ -195,9 +192,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
             key={id}
             ref={(el) => { pins.current[k] = el; }}
             className="pin"
-            data-below={STEM[k] < 0}
-            data-left={SIDE[k] < 0}
-            style={{ "--stem": `${Math.abs(STEM[k])}px`, "--side": `${Math.abs(SIDE[k])}px`, "--shift": `${SHIFT[k]}%` } as React.CSSProperties}
+            data-south={k < 4}
             aria-current={i === view.stop || undefined}
             onClick={() => engine.current?.goTo(i)}
           >
@@ -205,6 +200,10 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
             <b>{pin ?? name}</b>
           </button>
         ))}
+        <button ref={(el) => { pins.current[PLACES.length] = el; }} className="pin onward" hidden={!wide} onClick={onward}>
+          <i aria-hidden="true" />
+          <b>Next?</b>
+        </button>
       </div>
 
       {state === "ready" && (

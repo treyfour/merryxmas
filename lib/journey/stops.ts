@@ -22,22 +22,30 @@ export const STOPS: Stop[] = [
     line: "",
     invite: "Back to the cover",
     travelling: "Closing the card",
-    n: -158,
+    n: -203,
   },
   {
     id: "san-francisco",
     name: "San Francisco",
-    line: "First, a ride in a car with no driver.",
+    line: "Our ride is here. There is nobody in it.",
     invite: "Open the card",
     travelling: "Opening the card",
-    n: -158,
+    n: -203,
+  },
+  {
+    id: "marina",
+    name: "The Marina",
+    line: "Up Divisadero, down to the water. Now for our own wheels.",
+    invite: "Hop in the Waymo",
+    travelling: "The Waymo is driving",
+    n: -102,
   },
   {
     id: "golden-gate",
     name: "Golden Gate Bridge",
-    line: "Out of the city and into the fog.",
-    invite: "Drive through the city",
-    travelling: "Driving to the Golden Gate",
+    line: "Bags in the back, lobster on the roof, city behind us.",
+    invite: "Pick up the rental car",
+    travelling: "Heading for the bridge",
     n: -12,
   },
   {
@@ -68,24 +76,24 @@ export const STOPS: Stop[] = [
     id: "heritage-house",
     name: "Heritage House",
     pin: "Mendocino",
-    line: "Fire lit, movie on.",
+    line: "We made it. Lights on, fire going.",
     invite: "Drive through the redwoods to Mendocino",
     travelling: "Driving to Mendocino",
     n: 431,
   },
   {
     id: "whole-way",
-    name: "Mendocino, California",
-    line: "All the way up the coast from San Francisco.",
+    name: "Our whole drive",
+    line: "One coast, one car, one very happy dog.",
     invite: "See how far we came",
     travelling: "Rising over Mendocino",
     n: 431,
   },
   {
     id: "merry-christmas",
-    name: "Merry Christmas, Mom",
-    line: "San Francisco to Mendocino, the long way.",
-    invite: "Finish the card",
+    name: "Where to next, Mom?",
+    line: "Merry Christmas. You pick, we'll drive.",
+    invite: "Plan the next one",
     travelling: "Back to the card",
     n: 431,
   },
@@ -93,6 +101,9 @@ export const STOPS: Stop[] = [
 
 /** Places we pass without stopping. Their names show while the car goes by. */
 export const PASSING = [
+  { name: "Look, no driver", from: -200, to: -176 },
+  { name: "Up Divisadero", from: -172, to: -151 },
+  { name: "Down to the Marina", from: -146, to: -114 },
   { name: "The Presidio", from: -84, to: -42 },
   { name: "The Russian River", from: 208, to: 228 },
   { name: "The redwoods", from: 290, to: 352 },
@@ -101,6 +112,11 @@ export const PASSING = [
 /** Stops up to and including this one happen on the pop-up pages. */
 export const LAST_BOOK_STOP = 1;
 /** Stops from here on are back in the card. */
-export const FINALE_STOP = 8;
+export const FINALE_STOP = 9;
 /** The zoom out from the cottage to the whole route. */
-export const MAP_STOP = 7;
+export const MAP_STOP = 8;
+/** Where the driverless ride drops us off. */
+export const MARINA_STOP = 2;
+
+/** The signpost on the last page: where the next drives could go. */
+export const NEXT = ["Somewhere snowy", "Somewhere sunny", "More oysters"];

@@ -23,28 +23,29 @@ type Air = {
 
 const AIR: Air[] = [
   // A clear morning in the city
-  { p: 1, disc: 110, top: "#5fb0cf", mid: "#aedbe0", low: "#fdebc8", sun: "#fff0cf", bearing: 118, height: 40, light: 2.4, ambient: 1.65, ground: "#a89a80", rain: 0, storm: 0, night: 0 },
-  { p: 1.6, disc: 110, top: "#5fb0cf", mid: "#aedbe0", low: "#fdebc8", sun: "#fff0cf", bearing: 118, height: 40, light: 2.4, ambient: 1.65, ground: "#8a9a80", rain: 0, storm: 0, night: 0 },
+  { p: 1.5, disc: 110, top: "#5fb0cf", mid: "#aedbe0", low: "#fdebc8", sun: "#fff0cf", bearing: 52, height: 40, light: 2.4, ambient: 1.65, ground: "#a89a80", rain: 0, storm: 0, night: 0 },
+  { p: 1.7, disc: 110, top: "#5fb0cf", mid: "#aedbe0", low: "#fdebc8", sun: "#fff0cf", bearing: 118, height: 40, light: 2.4, ambient: 1.65, ground: "#8a9a80", rain: 0, storm: 0, night: 0 },
+  { p: 2, disc: 110, top: "#5fb0cf", mid: "#aedbe0", low: "#fdebc8", sun: "#fff0cf", bearing: 125, height: 40, light: 2.4, ambient: 1.65, ground: "#8a9a80", rain: 0, storm: 0, night: 0 },
   // Side-on at the bridge, with the light behind us
-  { p: 2, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fbdcae", sun: "#ffe9c4", bearing: 112, height: 32, light: 2.4, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0.1, night: 0 },
-  { p: 3, disc: 292, top: "#7fbcc9", mid: "#c5dfd8", low: "#fde4b8", sun: "#ffedc6", bearing: 185, height: 38, light: 2.3, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0, night: 0 },
+  { p: 3, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fbdcae", sun: "#ffe9c4", bearing: 112, height: 32, light: 2.4, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0.1, night: 0 },
+  { p: 4, disc: 292, top: "#7fbcc9", mid: "#c5dfd8", low: "#fde4b8", sun: "#ffedc6", bearing: 185, height: 38, light: 2.3, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0, night: 0 },
   // Soft rain in the harbour
-  { p: 4, disc: 292, top: "#7e9aa8", mid: "#afc1c4", low: "#e3e2d6", sun: "#e8eef0", bearing: 215, height: 48, light: 1.35, ambient: 2.0, ground: "#74898c", rain: 0.8, storm: 0.15, night: 0 },
+  { p: 5, disc: 292, top: "#7e9aa8", mid: "#afc1c4", low: "#e3e2d6", sun: "#e8eef0", bearing: 215, height: 48, light: 1.35, ambient: 2.0, ground: "#74898c", rain: 0.8, storm: 0.15, night: 0 },
   // Big surf under a bright break in the clouds
-  { p: 5, disc: 292, top: "#6b8593", mid: "#a3b6bc", low: "#f3dfbd", sun: "#fff0d6", bearing: 200, height: 38, light: 1.9, ambient: 1.75, ground: "#7a8f8c", rain: 0.3, storm: 1, night: 0 },
+  { p: 6, disc: 292, top: "#6b8593", mid: "#a3b6bc", low: "#f3dfbd", sun: "#fff0d6", bearing: 200, height: 38, light: 1.9, ambient: 1.75, ground: "#7a8f8c", rain: 0.3, storm: 1, night: 0 },
   // Green light under the redwoods
-  { p: 5.25, disc: 292, top: "#6d9a84", mid: "#a9c89c", low: "#fae7a4", sun: "#ffe19a", bearing: 165, height: 50, light: 2.6, ambient: 2.6, ground: "#9aa36c", rain: 0, storm: 0.3, night: 0 },
-  { p: 5.46, disc: 300, top: "#7f9a80", mid: "#d0c890", low: "#ffd98a", sun: "#ffd58a", bearing: 215, height: 36, light: 2.6, ambient: 2.3, ground: "#a08f60", rain: 0, storm: 0.3, night: 0 },
+  { p: 6.25, disc: 292, top: "#6d9a84", mid: "#a9c89c", low: "#fae7a4", sun: "#ffe19a", bearing: 165, height: 50, light: 2.6, ambient: 2.6, ground: "#9aa36c", rain: 0, storm: 0.3, night: 0 },
+  { p: 6.46, disc: 300, top: "#7f9a80", mid: "#d0c890", low: "#ffd98a", sun: "#ffd58a", bearing: 215, height: 36, light: 2.6, ambient: 2.3, ground: "#a08f60", rain: 0, storm: 0.3, night: 0 },
   // Out of the trees into sunset over the water, then dusk, then stars
-  { p: 5.62, disc: 330, top: "#4c5596", mid: "#e5806c", low: "#ffbf66", sun: "#ffae62", bearing: 296, height: 9, light: 2.8, ambient: 1.6, ground: "#7d6078", rain: 0, storm: 0.45, night: 0.05 },
-  { p: 5.7, disc: 330, top: "#3f468c", mid: "#d0657a", low: "#ff9d66", sun: "#ff9a62", bearing: 292, height: 5, light: 2.4, ambient: 1.5, ground: "#6b5480", rain: 0, storm: 0.4, night: 0.25 },
-  { p: 5.8, disc: 318, top: "#232c68", mid: "#5c4a90", low: "#c0708c", sun: "#c79ac8", bearing: 255, height: 24, light: 1.5, ambient: 1.25, ground: "#4d4573", rain: 0, storm: 0.3, night: 0.7 },
-  { p: 5.92, disc: 292, top: "#121944", mid: "#222f6a", low: "#4c4f92", sun: "#cdd6ff", bearing: 215, height: 36, light: 1.1, ambient: 1.1, ground: "#363d6a", rain: 0, storm: 0.2, night: 1 },
-  { p: 6, disc: 292, top: "#10163c", mid: "#1d2960", low: "#3d4684", sun: "#c4cfff", bearing: 205, height: 40, light: 1.05, ambient: 1.05, ground: "#323963", rain: 0, storm: 0.15, night: 1 },
+  { p: 6.62, disc: 330, top: "#4c5596", mid: "#e5806c", low: "#ffbf66", sun: "#ffae62", bearing: 296, height: 9, light: 2.8, ambient: 1.6, ground: "#7d6078", rain: 0, storm: 0.45, night: 0.05 },
+  { p: 6.7, disc: 330, top: "#3f468c", mid: "#d0657a", low: "#ff9d66", sun: "#ff9a62", bearing: 292, height: 5, light: 2.4, ambient: 1.5, ground: "#6b5480", rain: 0, storm: 0.4, night: 0.25 },
+  { p: 6.8, disc: 318, top: "#232c68", mid: "#5c4a90", low: "#c0708c", sun: "#c79ac8", bearing: 255, height: 24, light: 1.5, ambient: 1.25, ground: "#4d4573", rain: 0, storm: 0.3, night: 0.7 },
+  { p: 6.92, disc: 292, top: "#121944", mid: "#222f6a", low: "#4c4f92", sun: "#cdd6ff", bearing: 215, height: 36, light: 1.1, ambient: 1.1, ground: "#363d6a", rain: 0, storm: 0.2, night: 1 },
+  { p: 7, disc: 292, top: "#10163c", mid: "#1d2960", low: "#3d4684", sun: "#c4cfff", bearing: 205, height: 40, light: 1.05, ambient: 1.05, ground: "#323963", rain: 0, storm: 0.15, night: 1 },
   // Morning comes as we rise off the bluff
-  { p: 6.22, disc: 292, top: "#2c3a78", mid: "#6a6aa8", low: "#f0a58c", sun: "#ffd0a8", bearing: 150, height: 34, light: 1.6, ambient: 1.4, ground: "#5d6a80", rain: 0, storm: 0.6, night: 0.45 },
-  { p: 6.45, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff0d2", bearing: 140, height: 40, light: 2.3, ambient: 1.65, ground: "#6d9a90", rain: 0, storm: 1, night: 0 },
-  { p: 7, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff1dc", bearing: 140, height: 44, light: 2.2, ambient: 1.75, ground: "#6d9a90", rain: 0, storm: 0.3, night: 0 },
+  { p: 7.22, disc: 292, top: "#2c3a78", mid: "#6a6aa8", low: "#f0a58c", sun: "#ffd0a8", bearing: 150, height: 34, light: 1.6, ambient: 1.4, ground: "#5d6a80", rain: 0, storm: 0.6, night: 0.45 },
+  { p: 7.45, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff0d2", bearing: 140, height: 40, light: 2.3, ambient: 1.65, ground: "#6d9a90", rain: 0, storm: 1, night: 0 },
+  { p: 8, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff1dc", bearing: 140, height: 44, light: 2.2, ambient: 1.75, ground: "#6d9a90", rain: 0, storm: 0.3, night: 0 },
 ];
 
 export function airAt(p: number) {

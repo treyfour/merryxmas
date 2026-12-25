@@ -1,6 +1,6 @@
 # The long way up
 
-A paper greeting card you can open. The front is an engraved lobster. Inside is a pop-up San Francisco. Dive into its street and the card goes full screen: a few city blocks, an aerial over San Francisco to the Golden Gate, then a coastline that folds up around the car all the way to a cottage in Mendocino. The camera pulls out to show the whole route on the map, then returns to the card.
+A paper greeting card you can open. The front is an engraved lobster. Inside is a pop-up San Francisco. A driverless car takes you over Divisadero and down to the Marina, then the rental car heads for the Golden Gate and up a coastline that folds up around it, all the way to a cottage in Mendocino. The camera pulls out to show the whole route on the map, and the last page asks where to go next.
 
 ```bash
 npm install
@@ -31,14 +31,16 @@ Everything is drawn in code. There are no image or 3D model files.
 | Camera framing at each stop | `HEROES` in `lib/journey/engine.ts` |
 | The shape of the coast and road | `lib/journey/coast.ts` |
 | The city | `lib/journey/city.ts` |
+| The Marina | `lib/journey/marina.ts` |
+| The next adventures on the signpost | `NEXT` in `lib/journey/stops.ts` |
 | The side-on bridge | `lib/journey/bridge.ts` |
 | The oyster farm | `lib/journey/tomales.ts` |
-| The cottage, the fire and the film | `lib/journey/cottage.ts` |
+| The cottage | `lib/journey/cottage.ts` |
 | Everything else along the road | `lib/journey/scenery.ts` |
 
 ## How it works
 
-- **One number runs the story.** `p` goes from 0 (closed card) to 8 (last page). `draw(p, time)` in `engine.ts` works out the whole picture from it, so any moment can be drawn on its own.
+- **One number runs the story.** `p` goes from 0 (closed card) to 9 (last page). `draw(p, time)` in `engine.ts` works out the whole picture from it, so any moment can be drawn on its own.
 - **The pop-ups are real pop-up geometry.** `VFold` in `book.ts` solves the V-fold used in paper pop-up books, so every sheet stays rigid as the page turns.
 - **The coast is a stack of contour sheets.** `coast.ts` cuts a height map into layers of card. A small shader keeps everything ahead of the car folded flat.
 - **React only handles the words and buttons.** `components/Journey.tsx` starts the engine and passes it taps, scrolls and drags.

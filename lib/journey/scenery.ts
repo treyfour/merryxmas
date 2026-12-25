@@ -4,12 +4,15 @@ import { LAND, foldable, foldableShadow, landHeight, roadHeading, roadX, roadY, 
 import { makeBridge } from "./bridge";
 import { makeCity } from "./city";
 import { COTTAGE, makeCottage } from "./cottage";
+import { makeMarina } from "./marina";
 import { dog, gull, person, waterTower, waves } from "./drawings";
 import { COAST, DOG } from "./people";
 import { makeOysterFarm } from "./tomales";
+import { MAP_STOP } from "./stops";
 import { TREES } from "./trees";
 
-export type Tick = (t: number, carN: number) => void;
+/** Called each frame with the time, how far north the car is, and where we are in the story. */
+export type Tick = (t: number, carN: number, p: number) => void;
 /** Stand something on the map at x, n so that it folds up as the car approaches. */
 export type Put = (o: THREE.Object3D, x: number, n: number, y?: number, ry?: number) => THREE.Group;
 
@@ -47,9 +50,11 @@ function forest(add: (o: THREE.Object3D) => void) {
   }
   // The Presidio: tall cypress and pine crowding over the road
   for (let i = 0; i < 330; i++) {
-    const n = -89 + rnd() * 56;
+    const n = -84 + rnd() * 51;
     const r = rnd();
     const x = roadX(n) + (rnd() < 0.5 ? -1 : 1) * (3.4 + Math.pow(rnd(), 1.5) * 34);
+    // Keep the line of sight from the Marina to the bridge open
+    if (r < 0.8 && x > Math.min(roadX(n), -3)) continue;
     plant(r < 0.42 ? "cypress" : r < 0.8 ? "fir" : "bush", x, n, r < 0.42 ? 1.35 : r < 0.8 ? 1.3 : 1.1, 3.2);
   }
   // Conifers on the inland ridges
@@ -130,7 +135,8 @@ export function makeScenery(displayFont: string) {
 
   // --- San Francisco, the Presidio and the bridge
   makeCity(group, put, ticks);
-  for (const [x, n, ry] of [[4.6, -74, -0.4], [6, -69, -0.2], [-13, -62, 0.5], [9, -52, -0.3], [-7.5, -80, 0.4]]) put(house(2.4, 1.7, 3.2, "#fbf6ea", "#b4512f"), x, n, undefined, ry);
+  makeMarina(group, put, ticks, displayFont);
+  for (const [x, n, ry] of [[-22, -66, 0.5], [-19, -76, 0.4]]) put(house(2.4, 1.7, 3.2, "#fbf6ea", "#b4512f"), x, n, undefined, ry);
   makeBridge(group, put, ticks);
 
   makeOysterFarm(group, put, ticks, displayFont);
@@ -337,23 +343,26 @@ export function makeScenery(displayFont: string) {
 
   // Lettering laid flat on the water, like a printed map
   {
-    const label = (text: string, size: number, x: number, n: number, ry: number, from: number, to: number) => {
+    const label = (text: string, size: number, x: number, n: number, show: (carN: number, p: number) => number) => {
       const w = text.length * size * 0.72;
-      const map = art(w, size * 1.5, (p) => p.text("#f6ecd6", text, 0, size * 0.75, size, displayFont, 0), { res: 26, rim: 0 });
-      const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, size * 1.5).rotateX(-Math.PI / 2), mat);
+      const map = art(w, size * 1.5, (p) => p.text("#f6ecd6", text, 0, size * 0.75, size, displayFont, 0), { res: Math.min(26, 400 / size), rim: 0 });
+      const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, size * 1.5, 20, 1).rotateX(-Math.PI / 2), mat);
       m.position.set(x, 0.14, -n);
-      m.rotation.y = ry;
       m.renderOrder = 2;
       group.add(m);
-      ticks.push((_, carN) => {
-        mat.opacity = 0.9 * smooth(from, from + 16, carN) * (1 - smooth(to - 14, to, carN));
+      ticks.push((_, carN, p) => {
+        mat.opacity = 0.9 * show(carN, p);
         m.visible = mat.opacity > 0.01;
       });
     };
-    label("Pacific Ocean", 6, -44, -36, 0, -136, -30);
-    label("San Francisco Bay", 4, 45, -42, 0, -136, -30);
-    label("Pacific Ocean", 34, -178, 170, Math.PI / 2, 408, 20000);
+    const leaving = (carN: number, p: number) => (p < 3.5 ? smooth(-96, -84, carN) * (1 - smooth(-44, -30, carN)) : 0);
+    // On the map itself, and at the end when we pull out to it
+    const above = (carN: number, p: number) => (carN > 5000 ? 1 : smooth(MAP_STOP - 0.3, MAP_STOP - 0.1, p));
+    label("Pacific Ocean", 6, -44, -36, leaving);
+    label("San Francisco Bay", 4, 40, -66, leaving);
+    label("Pacific Ocean", 40, -330, 20, above);
+    label("California", 40, 330, 300, above);
   }
 
   // River bridges
@@ -364,7 +373,7 @@ export function makeScenery(displayFont: string) {
     }
   }
 
-  const update = (t: number, carN: number) => {
+  const update = (t: number, carN: number, p: number) => {
     for (const s of standing) {
       const k = unfolded(s.n);
       s.o.visible = k > 0.02;
@@ -375,7 +384,7 @@ export function makeScenery(displayFont: string) {
       s.o.rotation.x = (1 - k) * 1.5;
       s.o.position.y = s.y * smooth(0, 1, k);
     }
-    for (const f of ticks) f(t, carN);
+    for (const f of ticks) f(t, carN, p);
   };
   return { group, update };
 }

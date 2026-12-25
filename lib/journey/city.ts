@@ -4,7 +4,6 @@ import { C, card, seeded, solid } from "./paper";
 import { CROSSINGS, foldable, foldableShadow, landHeight, roadY } from "./coast";
 import { box, paint } from "./shapes";
 import type { Put, Tick } from "./scenery";
-import { makeCar } from "./vehicles";
 
 
 const TOP = -207;
@@ -94,7 +93,8 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   let k = 0;
   for (let n = TOP; n < END - 2; n += 2.42) {
     if (!free(n, 2.5)) continue;
-    for (const side of [-1, 1]) {
+    // The Marina is open to the water on the right
+    for (const side of n > -119 ? [-1] : [-1, 1]) {
       add(homes[(k * 3 + (side > 0 ? 2 : 0)) % homes.length], side * 5.6, roadY(n) - 0.1, n, side > 0 ? -Math.PI / 2 : Math.PI / 2, 1 + rnd() * 0.08);
       if (k % 4 === 1) add(tree, side * 3.05, roadY(n) - 0.1, n, rnd() * 6, 0.9);
       else if (k % 4 === 3) add(lamp, side * 2.6, roadY(n) - 0.1, n, side > 0 ? Math.PI : 0);
@@ -104,7 +104,7 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   }
   // Blocks behind, thinning out to the hills in the west and downtown in the east
   for (let n = TOP; n < END; n += 3.6) for (let x = -52; x < 60; x += 3.7) {
-    if (Math.abs(x) < 10 || !free(n, 3) || landHeight(x, n) < 1) continue;
+    if (Math.abs(x) < 10 || !free(n, 3) || (n > -111 && x > 0) || landHeight(x, n) < 1) continue;
     if (x < -30 && rnd() < 0.6) continue;
     const downtown = x > 14 && x < 48 && n > -204 && n < -104;
     if (downtown) {
@@ -137,14 +137,14 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   const pyramid = new THREE.Group();
   pyramid.add(solid(new THREE.ConeGeometry(3.1, 27, 4).rotateY(Math.PI / 4).translate(0, 13.5, 0), card(C.white)));
   for (const s of [-1, 1]) pyramid.add(solid(new THREE.BoxGeometry(0.5, 7, 1).translate(s * 0.95, 15.5, 0), card("#e3e8e4")));
-  put(pyramid, 17, -117);
+  put(pyramid, 25, -134);
   const sales = new THREE.Group();
   sales.add(solid(new THREE.CylinderGeometry(2.3, 2.7, 25, 18).translate(0, 12.5, 0), card("#8fc4c6")), solid(new THREE.SphereGeometry(2.3, 18, 10, 0, 6.3, 0, 1.57).scale(1, 1.3, 1).translate(0, 25, 0), card("#a9d8da")));
   for (let y = 2; y < 25; y += 1.6) sales.add(solid(new THREE.CylinderGeometry(2.62 - y * 0.012, 2.64 - y * 0.012, 0.14, 18).translate(0, y, 0), card("#e9f6f4")));
-  put(sales, 27, -130);
+  put(sales, 34, -146);
   const coit = new THREE.Group();
   coit.add(solid(new THREE.CylinderGeometry(0.95, 1.15, 9, 14).translate(0, 4.5, 0), card("#fbeed3")), solid(new THREE.CylinderGeometry(1.15, 1.15, 0.5, 14).translate(0, 9, 0), card("#fbeed3")), solid(new THREE.CylinderGeometry(0.85, 0.85, 1.1, 14).translate(0, 9.8, 0), card("#d8b98a")));
-  put(coit, 24, -97);
+  put(coit, 21, -122);
   const sutro = new THREE.Group();
   for (const a of [0, 2.1, 4.2]) {
     const leg = solid(new THREE.CylinderGeometry(0.16, 0.24, 17, 6), card(C.orange), Math.cos(a) * 1.1, 8.5, Math.sin(a) * 1.1);
@@ -158,20 +158,6 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   cable.add(solid(new THREE.BoxGeometry(3.6, 0.7, 1.25), card("#9c2f26"), 0, 0.72, 0), solid(new THREE.BoxGeometry(3.7, 0.1, 1.32), card("#f3c14f"), 0, 1.08, 0));
   for (const x of [-1.7, -0.85, 0, 0.85, 1.7]) for (const z of [-0.56, 0.56]) cable.add(solid(new THREE.BoxGeometry(0.1, 0.9, 0.1), card("#f7e6c0"), x, 1.5, z));
   cable.add(solid(new THREE.BoxGeometry(3.9, 0.14, 1.45), card("#f7e6c0"), 0, 1.98, 0), solid(new THREE.BoxGeometry(2.7, 0.26, 0.8), card("#9c2f26"), 0, 2.15, 0));
-  const cableSpot = put(cable, 0, -141, roadY(-141));
-  ticks.push((_, carN) => { cableSpot.position.x = 8 + Math.min(1, Math.max(0, (carN + 158) / 60)) * 40; });
-
-  // The driverless car leads the way for a few blocks, then turns off
-  const taxi = makeCar("robotaxi");
-  group.add(taxi.group);
-  ticks.push((t, carN) => {
-    const s = carN + 7.5;
-    taxi.group.visible = s > -200 && s < -92;
-    if (!taxi.group.visible) return;
-    const turn = Math.max(0, s + 122);
-    const n = Math.min(s, -122);
-    taxi.group.position.set(turn * 1.3, roadY(n) + 0.06, -n);
-    taxi.group.rotation.set(turn ? 0 : Math.atan2(roadY(n + 0.8) - roadY(n - 0.8), 1.6), turn ? -Math.PI / 2 * Math.min(1, turn / 2) : 0, 0, "YXZ");
-    taxi.update(t, s);
-  });
+  const cableSpot = put(cable, 0, -148, roadY(-148));
+  ticks.push((_, carN) => { cableSpot.position.x = -30 + Math.min(1, Math.max(0, (carN + 200) / 40)) * 60; });
 }
