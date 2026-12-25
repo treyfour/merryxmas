@@ -168,12 +168,14 @@ export function createEngine(
     return out;
   };
 
-  /** Round the front of the robotaxi to look in at the empty driver's seat, then back behind it. `k` runs 0 to 1. */
-  const taxiPose = (n: number, k: number, out: Pose) => {
+  /** Above the rooftops, following the robotaxi over the hill. It levels off as the bay comes up. */
+  const taxiPose = (n: number, out: Pose) => {
     const t = tall();
-    roadAt(n, v);
-    v.y += 1.05;
-    return orbit(out, v, -22 - 158 * k, 15 + Math.sin(k * Math.PI) * 27, lerp(4 + t * 1.8, 8.5, k * k * k), 40 + t * 16);
+    const over = smooth(-172, -136, n);
+    roadAt(n + 5 + over * 5, v);
+    // Ride a smoothed line over the hill, so the camera glides instead of copying every slope
+    v.y = (roadY(n - 10) + roadY(n) + roadY(n + 10)) / 3 + 1;
+    return orbit(out, v, lerp(-208, -184, smooth(-203, -150, n)), lerp(42, 27, over), lerp(25, 29, over) + t * 5, 40 + t * 16);
   };
   /** High over the Marina, looking north: the green runs out, and there is the bridge. */
   const cityPose = (n: number, out: Pose) => {
@@ -308,16 +310,11 @@ export function createEngine(
       if (p <= INTO_COAST || mapOn) {
         chasePose(n, 0, P);
       } else if (toMarina) {
-        // Look in at the empty front seat, come round behind, then over the top and down to the bay
+        // One steady aerial: up the street, over the top and down to the bay
         const k = p === MARINA_STOP ? 1 : u;
-        taxiPose(n, smooth(0.31, 0.55, k), A);
-        const crest = smooth(-164, -148, n) * (1 - smooth(-136, -112, n));
-        chasePose(n, 0, K);
-        K.eye.y += crest * 3.4;
-        K.look.lerp(roadAt(n + 26, v), crest * 0.45);
-        mixPose(A, K, smooth(0.5, 0.6, k), K);
+        taxiPose(n, K);
         heroPose(MARINA_STOP, B);
-        mixPose(K, B, smooth(0.8, 1, k), P);
+        mixPose(K, B, smooth(0.76, 1, k), P);
       } else if (toBridge) {
         // One car goes home, the other pulls out; then we climb and head for the water's edge
         heroPose(MARINA_STOP, A);
@@ -599,7 +596,7 @@ function makeSenses() {
       const grow = (t * 0.5 + i / 3) % 1;
       roadAt(n, m.position);
       m.position.y += 1.65;
-      m.scale.setScalar(0.4 + grow * 4.2);
+      m.scale.setScalar(0.6 + grow * 5);
       m.material.opacity = k * 0.7 * (1 - grow);
     });
   };
