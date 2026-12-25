@@ -5,6 +5,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Merry Christmas, Mom",
   description: "A pop-up card that opens into a drive up the California coast, from San Francisco to Mendocino.",
+  // Anyone with the link can open the card, but search engines should not list it
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
