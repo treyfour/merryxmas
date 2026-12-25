@@ -1,0 +1,486 @@
+import * as THREE from "three";
+import { airAt, makeCurtain, makeRain, makeSky } from "./atmosphere";
+import { makeBook } from "./book";
+import { landHeight, makeLand, makeRoad, makeSea, roadAt, roadHeading, roadY, unfold } from "./coast";
+import { installCurve } from "./curve";
+import { clamp, lerp, smooth } from "./paper";
+import { lamps, makeScenery } from "./scenery";
+import { FINALE_STOP, LAST_BOOK_STOP, STOPS } from "./stops";
+import { makeCar } from "./vehicles";
+
+/** Seconds each leg takes, indexed by the stop it arrives at. */
+const LEG = [0, 3, 2.8, 2.8, 9, 7, 8, 7.5, 9, 6.5];
+/** Where in a leg the set changes behind the paper fog. */
+const INTO_COAST = LAST_BOOK_STOP + 0.4;
+const INTO_CARD = FINALE_STOP - 0.55;
+
+type Pose = { eye: THREE.Vector3; look: THREE.Vector3; fov: number };
+const pose = (): Pose => ({ eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 34 });
+
+/** The framing at each coast stop: what we look at, and from where. */
+const HEROES: Record<string, { at: [x: number, y: number, n: number]; bearing: number; tilt: number; dist: number }> = {
+  "tomales-bay": { at: [-6.5, 0.8, 92.5], bearing: 128, tilt: 21, dist: 21 },
+  "bodega-bay": { at: [-2, 1.8, 169], bearing: 138, tilt: 17, dist: 24 },
+  jenner: { at: [-13, 5, 255], bearing: 204, tilt: 10, dist: 27 },
+  redwoods: { at: [0, 0, 0], bearing: 0, tilt: 0, dist: 0 },
+  mendocino: { at: [-6.4, 5.9, 435.4], bearing: 132, tilt: 12, dist: 17.5 },
+};
+
+export type Frame = {
+  p: number;
+  moving: boolean;
+  target: number;
+  map: number;
+  /** Screen position of each stop in map view, in CSS pixels. */
+  pins: { x: number; y: number }[];
+};
+
+export type Engine = {
+  goTo: (i: number) => void;
+  next: () => void;
+  back: () => void;
+  setMap: (open: boolean) => void;
+  look: (dx: number, dy: number) => void;
+  dispose: () => void;
+  /** Draw one exact moment. Used by tests and stills. */
+  renderAt: (p: number, t: number, map?: number) => void;
+  start: () => void;
+};
+
+export function createEngine(
+  canvas: HTMLCanvasElement,
+  fonts: { display: string; cover: string },
+  onFrame: (f: Frame) => void,
+  calm: boolean,
+): Engine {
+  installCurve();
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 700);
+  scene.add(camera);
+
+  const hemi = new THREE.HemisphereLight();
+  const sun = new THREE.DirectionalLight();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.bias = -0.0008;
+  scene.add(hemi, sun, sun.target);
+
+  // --- The card
+  const book = makeBook(fonts.cover);
+  scene.add(book.group);
+
+  // --- The coast
+  const coast = new THREE.Group();
+  const land = makeLand();
+  const sea = makeSea(land.depth);
+  const scenery = makeScenery(fonts.display);
+  const car = makeCar("suv");
+  const sky = makeSky();
+  const rain = makeRain();
+  coast.add(land.group, sea.mesh, makeRoad(), scenery.group, car.group, sky.dome, sky.clouds, rain.mesh);
+  scene.add(coast);
+  const curtain = makeCurtain(camera);
+  const fog = new THREE.Fog("#ffffff", 60, 260);
+  const tableColor = new THREE.Color("#17473d");
+  const nightTable = new THREE.Color("#0f2f33");
+  const background = new THREE.Color();
+
+  let sharp = 1;
+  let width = 1;
+  let height = 1;
+  const resize = () => {
+    width = canvas.clientWidth || 1;
+    height = canvas.clientHeight || 1;
+    renderer.setPixelRatio(Math.max(0.75, Math.min(window.devicePixelRatio || 1, 2) * sharp));
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+  };
+
+  // Looking around: a drag swings the camera, and it eases back when we move on
+  const yaw = { v: 0, to: 0 };
+  const pitch = { v: 0, to: 0 };
+
+  const orbit = (out: Pose, look: THREE.Vector3, bearing: number, tilt: number, dist: number, fov: number) => {
+    const b = ((bearing * Math.PI) / 180) + yaw.v;
+    const e = clamp((tilt * Math.PI) / 180 + pitch.v, 0.04, 1.45);
+    out.look.copy(look);
+    out.eye.set(look.x + Math.sin(b) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z - Math.cos(b) * Math.cos(e) * dist);
+    out.fov = fov;
+    return out;
+  };
+  const mixPose = (a: Pose, b: Pose, t: number, out: Pose) => {
+    out.eye.lerpVectors(a.eye, b.eye, t);
+    out.look.lerpVectors(a.look, b.look, t);
+    out.fov = lerp(a.fov, b.fov, t);
+    return out;
+  };
+
+  const v = new THREE.Vector3();
+  const tall = () => clamp(1 - camera.aspect, 0, 0.6);
+  /** Far enough back that something `w` wide fits on screen. */
+  const fit = (w: number, fov: number, min: number) =>
+    Math.max(min, w / 2 / (Math.tan((fov * Math.PI) / 360) * camera.aspect) + 1.5);
+
+  const cardPose = (stop: number, out: Pose) => {
+    const t = tall();
+    if (stop === 0) return orbit(out, v.set(2.5, 0, 0.1), 180, 62, fit(6, 32, 15.5), 32);
+    const bridge = stop === LAST_BOOK_STOP;
+    // On wide screens the card sits a little right of centre, clear of the caption
+    return orbit(out, v.set(t ? 0 : -0.85, 1.45 - t * 0.5, t * 0.8), 180, (bridge ? 18 : 23) + t * 22, fit(t ? 10.6 - t : 11, 32, 15.8), 32);
+  };
+  const heroPose = (i: number, out: Pose) => {
+    const s = STOPS[i];
+    const h = HEROES[s.id];
+    const t = tall();
+    if (s.id === "redwoods") {
+      // Down on the road, looking up into the canopy
+      const n = s.n;
+      roadAt(n - 9.5, out.eye);
+      out.eye.y += 1.5;
+      roadAt(n + 1, out.look).sub(out.eye);
+      const heading = Math.atan2(out.look.x, -out.look.z) - yaw.v * 1.5;
+      const up = 0.3 - pitch.v * 1.4;
+      out.look.set(Math.sin(heading) * Math.cos(up), Math.sin(up), -Math.cos(heading) * Math.cos(up)).multiplyScalar(12).add(out.eye);
+      out.fov = 58 + t * 18;
+      return out;
+    }
+    v.set(h.at[0] + t * 1.5, h.at[1], -h.at[2]);
+    return orbit(out, v, h.bearing, h.tilt + t * 8, h.dist * (1 + t * 0.35), 36 + t * 24);
+  };
+  /** Behind and above the car; `lift` swells into an aerial view mid-leg. */
+  const chasePose = (n: number, lift: number, out: Pose) => {
+    roadAt(n - 8 - lift * 13, out.eye);
+    out.eye.y = lerp(roadY(n), out.eye.y, 0.5) + 3.7 + lift * 12;
+    out.eye.x -= lift * 9;
+    roadAt(n + 7 + lift * 9, out.look);
+    out.look.y += 1.1;
+    out.fov = 46 + tall() * 20;
+    return out;
+  };
+
+  const A = pose();
+  const B = pose();
+  const K = pose();
+  const P = pose();
+  const labelAt = STOPS.map((s) => roadAt(s.n));
+  const pins = STOPS.map(() => ({ x: 0, y: 0 }));
+
+  /** Everything on screen is worked out from where we are in the story, `p`. */
+  function draw(p: number, t: number, map: number) {
+    const i = Math.min(STOPS.length - 2, Math.floor(p));
+    const u = clamp(p - i);
+    const mapOn = map > 0.5;
+    const onCoast = mapOn || (p > INTO_COAST && p < INTO_CARD);
+
+    // Paper fog covers the two set changes, and the map opening and closing
+    let cover = 0;
+    if (p > LAST_BOOK_STOP && p < LAST_BOOK_STOP + 1) cover = smooth(0.2, 0.37, u) * (1 - smooth(0.43, 0.6, u));
+    if (p > FINALE_STOP - 1 && p < FINALE_STOP) cover = smooth(0.18, 0.4, u) * (1 - smooth(0.5, 0.72, u));
+    cover = Math.max(cover, map > 0 && map < 1 ? 1 - smooth(0.08, 0.5, Math.abs(map - 0.5)) : 0);
+
+    const air = airAt(p);
+    book.group.visible = !onCoast;
+    coast.visible = onCoast;
+
+    if (!onCoast) {
+      // --- On the table
+      const night = p > 5 ? 1 : 0;
+      const back = p > 5 ? LAST_BOOK_STOP + smooth(0.52, 0.94, u) : 0;
+      const turned = p > 5 ? (p >= FINALE_STOP ? LAST_BOOK_STOP + 1 : back) : p < LAST_BOOK_STOP ? i + easeTurn(u) : LAST_BOOK_STOP;
+      const ride = p > LAST_BOOK_STOP && p < 5 ? smooth(0, 0.42, u) : 0;
+      book.update(turned, t, ride);
+      if (p > 5) {
+        cardPose(FINALE_STOP, A);
+        orbit(B, v.set(0, 2, 0), 200, 50, 24, 32);
+        mixPose(B, A, p >= FINALE_STOP ? 1 : smooth(0.45, 1, u), P);
+      } else if (p >= LAST_BOOK_STOP) {
+        // Swoop in behind the car, right down onto the bridge deck
+        const x = -1.5 + ride * 4.6;
+        cardPose(LAST_BOOK_STOP, A);
+        B.eye.set(x - 1.9, 1.95, 0.46);
+        B.look.set(x + 1.5, 1.6, 0.36);
+        B.fov = 46;
+        mixPose(A, B, smooth(0, 0.36, u), P);
+      } else {
+        cardPose(i, A);
+        cardPose(i + 1, B);
+        mixPose(A, B, smooth(0, 1, u), P);
+        P.eye.y += Math.sin(u * Math.PI) * 1.2;
+        P.eye.z += Math.sin(u * Math.PI) * 1.4;
+      }
+      scene.fog = null;
+      background.copy(tableColor).lerp(nightTable, night);
+      (book.table.top.material as THREE.MeshLambertMaterial).color.set(night ? "#1b4c50" : "#1d594b");
+      hemi.color.set(night ? "#c8cdf5" : "#fff6ea");
+      hemi.groundColor.set(night ? "#4a4668" : "#5b8580");
+      hemi.intensity = night ? 1.5 : 1.75;
+      sun.color.set(night ? "#ffe2b4" : "#fff1dc");
+      sun.intensity = night ? 1.9 : 2.3;
+      aimSun(v.set(-0.42, 0.78, 0.5), new THREE.Vector3(0, 0, 0), 11);
+      lamps.window.emissiveIntensity = 0;
+    } else {
+      // --- On the coast
+      let n: number;
+      if (p <= INTO_COAST) n = STOPS[Math.round(p)].n;
+      else if (p < LAST_BOOK_STOP + 1) {
+        n = lerp(-30, STOPS[LAST_BOOK_STOP + 1].n, easeDrive((u - 0.4) / 0.6));
+      } else if (p >= FINALE_STOP - 1) n = STOPS[FINALE_STOP - 1].n;
+      else n = lerp(STOPS[i].n, STOPS[i + 1].n, easeDrive(u));
+
+      unfold.value = mapOn ? 1000 : n + 62 - 26 * smooth(0, 0.2, u) * (1 - smooth(0.72, 1, u));
+      roadAt(n, car.group.position);
+      car.group.position.y += 0.06;
+      const slope = Math.atan2(roadY(n + 0.8) - roadY(n - 0.8), 1.6);
+      car.group.rotation.set(slope, roadHeading(n), 0, "YXZ");
+      car.group.visible = !mapOn;
+      car.update(t, n, u > 0.02 && u < 0.98 ? 1.5 : 0.8);
+
+      if (p <= INTO_COAST || mapOn) {
+        chasePose(n, 0, P);
+      } else if (p < LAST_BOOK_STOP + 1) {
+        const lift = smooth(0.55, 0.72, u) * (1 - smooth(0.74, 0.92, u));
+        chasePose(n, lift, K);
+        heroPose(LAST_BOOK_STOP + 1, B);
+        mixPose(K, B, smooth(0.78, 1, u), P);
+      } else if (p >= FINALE_STOP - 1) {
+        // Drift up off the headland into the night sky
+        heroPose(FINALE_STOP - 1, P);
+        const up = smooth(0, 0.45, u);
+        P.eye.y += up * 30;
+        P.look.y += up * 14;
+      } else {
+        const lift = smooth(0.18, 0.45, u) * (1 - smooth(0.55, 0.82, u)) * (STOPS[i + 1].id === "redwoods" ? 0.3 : STOPS[i].id === "redwoods" ? smooth(0.36, 0.5, u) : 1);
+        chasePose(n, lift, K);
+        heroPose(i, A);
+        heroPose(i + 1, B);
+        mixPose(A, K, smooth(0, 0.24, u), P);
+        if (u > 0.5) mixPose(P, B, smooth(0.76, 1, u), P);
+      }
+      // Never let the camera sink into a hill
+      const floor = landHeight(P.eye.x, -P.eye.z);
+      P.eye.y = Math.max(P.eye.y, floor + 1.7, 1.4);
+
+      if (mapOn) mapPose(P);
+
+      sky.update(air, P.eye, t);
+      rain.update(mapOn ? 0 : air.rain, P.eye, t);
+      sky.dome.visible = sky.clouds.visible = !mapOn;
+      fog.color.copy(air.low).lerp(air.mid, 0.35);
+      scene.fog = mapOn ? null : fog;
+      background.copy(fog.color);
+      // The surf belongs to Jenner; it builds and fades around it
+      const near = 1 - clamp(Math.abs(n - 254) / 46);
+      sea.uniforms.uStorm.value = mapOn ? 0.12 : Math.max(air.storm * 0.35, near * near);
+      sea.uniforms.uTime.value = t;
+      scenery.update(t, mapOn ? 9999 : n);
+
+      if (mapOn) {
+        hemi.color.set("#fff6ea"); hemi.groundColor.set("#6d9a90"); hemi.intensity = 1.8;
+        sun.color.set("#fff1dc"); sun.intensity = 2.2;
+        aimSun(v.set(0.4, 0.6, -0.5), new THREE.Vector3(0, 0, -210), 330);
+      } else {
+        hemi.color.copy(air.mid).lerp(new THREE.Color("#ffffff"), 0.55);
+        hemi.groundColor.copy(air.ground);
+        hemi.intensity = air.ambient;
+        sun.color.copy(air.sun);
+        sun.intensity = air.light;
+        const focus = new THREE.Vector3().lerpVectors(P.eye, P.look, 1.15);
+        focus.y = 3;
+        aimSun(air.dir, focus, 30);
+      }
+      lamps.window.emissiveIntensity = mapOn ? 0 : air.night * 1.1;
+      lamps.bulb.emissiveIntensity = 0.2 + (mapOn ? 0 : air.night);
+    }
+
+    camera.near = mapOn ? 200 : 0.1;
+    camera.far = mapOn ? 3000 : 700;
+    camera.fov = P.fov;
+    camera.position.copy(P.eye);
+    camera.lookAt(P.look);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    scene.background = background;
+    const tint = new THREE.Color("#f3f6f3");
+    if (p > 6 && !mapOn) tint.lerp(new THREE.Color("#7f89bd"), air.night * 0.8);
+    curtain.update(cover, tint);
+    renderer.render(scene, camera);
+
+    if (mapOn) {
+      labelAt.forEach((at, k) => {
+        v.copy(at).project(camera);
+        pins[k].x = ((v.x + 1) / 2) * width;
+        pins[k].y = ((1 - v.y) / 2) * height;
+      });
+    }
+  }
+
+  /** The whole coast at once: north to the right on wide screens, up on tall ones. */
+  function mapPose(out: Pose) {
+    out.fov = 20;
+    const half = Math.tan((10 * Math.PI) / 180);
+    const len = 640;
+    if (camera.aspect > 1) {
+      const d = Math.max(len / 2 / (half * camera.aspect), 210 / 2 / half);
+      out.look.set(-48, 0, -194);
+      out.eye.set(-48 + d * Math.sin(0.62), d * Math.cos(0.62), -194);
+    } else {
+      const d = Math.max(770 / 2 / half, 170 / 2 / (half * camera.aspect));
+      out.look.set(12, 0, -160);
+      out.eye.set(12, d * Math.cos(0.3), -160 + d * Math.sin(0.3));
+    }
+  }
+
+  function aimSun(dir: THREE.Vector3, at: THREE.Vector3, r: number) {
+    // Snap to whole shadow texels so edges do not crawl as we drive
+    const snap = (r * 2) / 2048 * 4;
+    at.set(Math.round(at.x / snap) * snap, at.y, Math.round(at.z / snap) * snap);
+    sun.target.position.copy(at);
+    sun.position.copy(at).addScaledVector(dir, r * 2.4);
+    const c = sun.shadow.camera;
+    if (c.right !== r) {
+      c.left = -r; c.right = r; c.top = r; c.bottom = -r;
+      c.near = 0.5; c.far = r * 5;
+      c.updateProjectionMatrix();
+    }
+  }
+
+  // ------------------------------------------------------------------ running
+  let p = 0;
+  let from = 0;
+  let to = 0;
+  let clock = 1;
+  let hurry = 1;
+  let map = 0;
+  let mapTo = 0;
+  /** A jump: fog closes, we land somewhere else, fog opens. */
+  let jump: { to: number; k: number } | null = null;
+  let raf = 0;
+  let last = 0;
+  let time = 0;
+
+  // If frames run long, draw fewer pixels rather than stutter
+  let slow = 0;
+  const pace = (dt: number) => {
+    slow = lerp(slow, dt > 1 / 32 ? 1 : 0, 0.03);
+    if (slow > 0.7 && sharp > 0.5) {
+      sharp *= 0.75;
+      slow = 0;
+      resize();
+    }
+  };
+
+  const settle = () => { yaw.to = pitch.to = 0; };
+  const goTo = (i: number) => {
+    const goal = clamp(i, 0, STOPS.length - 1);
+    if (mapTo) {
+      // From the map, land straight at the chosen stop
+      mapTo = 0;
+      p = from = to = goal;
+      clock = 1;
+      settle();
+      return;
+    }
+    if (jump) return;
+    settle();
+    const moving = clock < 1;
+    if (moving) {
+      // A second tap means "get on with it"
+      if (goal === to || goal === to + 1) hurry = 3.2;
+      else jump = { to: goal, k: 0 };
+      return;
+    }
+    if (goal === p) return;
+    const pageBack = goal === p - 1 && p <= LAST_BOOK_STOP;
+    if (goal === p + 1 || pageBack) {
+      if (calm) { jump = { to: goal, k: 0 }; return; }
+      from = p;
+      to = goal;
+      clock = 0;
+      hurry = 1;
+    } else jump = { to: goal, k: 0 };
+  };
+
+  const tick = (now: number) => {
+    raf = requestAnimationFrame(tick);
+    const dt = Math.min(0.1, (now - last) / 1000 || 0);
+    last = now;
+    time += dt;
+    pace(dt);
+    yaw.v += (yaw.to - yaw.v) * Math.min(1, dt * 6);
+    pitch.v += (pitch.to - pitch.v) * Math.min(1, dt * 6);
+    if (clock < 1) {
+      clock = Math.min(1, clock + (dt * hurry) / LEG[Math.max(from, to)]);
+      p = lerp(from, to, clock);
+      if (clock === 1) p = from = to;
+    }
+    map = mapTo > map ? Math.min(mapTo, map + dt / 1.5) : Math.max(mapTo, map - dt / 1.5);
+    if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
+    draw(p, time, map);
+    if (jump) {
+      const before = jump.k;
+      jump.k += dt / (calm ? 0.7 : 1.3);
+      if (before < 0.5 && jump.k >= 0.5) {
+        p = from = to = jump.to;
+        clock = 1;
+      }
+      if (jump.k >= 1) jump = null;
+    }
+    veil.style.opacity = String(jump ? 1 - Math.abs(jump.k - 0.5) * 2 : 0);
+    onFrame({ p, moving: clock < 1 || !!jump, target: jump ? jump.to : to, map, pins });
+  };
+
+  // Jumps between far-apart places fade through fog-coloured paper
+  const veil = document.createElement("div");
+  veil.setAttribute("aria-hidden", "true");
+  veil.style.cssText = "position:absolute;inset:0;background:#e9efec;opacity:0;pointer-events:none";
+  canvas.after(veil);
+
+  resize();
+  return {
+    goTo,
+    next: () => goTo(clock < 1 ? to : p + 1 > STOPS.length - 1 ? 0 : p + 1),
+    back: () => goTo(clock < 1 ? to : p - 1),
+    setMap: (open) => { mapTo = open ? 1 : 0; settle(); },
+    look: (dx, dy) => {
+      yaw.to = clamp(yaw.to - dx * 0.0035, -0.75, 0.75);
+      pitch.to = clamp(pitch.to + dy * 0.0025, -0.2, 0.5);
+    },
+    renderAt: (at, t, m = 0) => { yaw.v = pitch.v = 0; resize(); draw(at, t, m); },
+    start: () => {
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    },
+    dispose: () => {
+      cancelAnimationFrame(raf);
+      veil.remove();
+      camera.clear();
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        for (const mat of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) {
+          (mat as THREE.MeshLambertMaterial).map?.dispose();
+          mat.dispose();
+        }
+      });
+      land.depth.dispose();
+      renderer.dispose();
+    },
+  };
+}
+
+/** A page turn: slow to lift, quick through the middle, soft landing. */
+function easeTurn(u: number) {
+  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+}
+/** Pulls away and brakes gently, steady in between. */
+function easeDrive(v: number) {
+  const x = clamp(v);
+  const r = 0.2;
+  const k = 1 / (1 - r);
+  if (x < r) return (k * x * x) / (2 * r);
+  if (x > 1 - r) return 1 - (k * (1 - x) * (1 - x)) / (2 * r);
+  return k * (x - r / 2);
+}

@@ -1,0 +1,222 @@
+import * as THREE from "three";
+import { C, art, clamp, lerp, seeded, smooth } from "./paper";
+
+/** The weather and time of day at each point in the story. */
+type Air = {
+  p: number;
+  top: string;
+  mid: string;
+  low: string;
+  sun: string;
+  /** Sun direction: compass bearing in degrees (270 is west) and height. */
+  bearing: number;
+  height: number;
+  light: number;
+  ambient: number;
+  ground: string;
+  rain: number;
+  storm: number;
+  night: number;
+};
+
+const AIR: Air[] = [
+  // Morning fog lifting off the bridge
+  { p: 3.4, top: "#6fb4c4", mid: "#b9dcd9", low: "#fbe9c9", sun: "#fff0cf", bearing: 120, height: 34, light: 2.3, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0.1, night: 0 },
+  { p: 4, top: "#7fbcc9", mid: "#c5dfd8", low: "#fde4b8", sun: "#ffedc6", bearing: 215, height: 36, light: 2.3, ambient: 1.6, ground: "#6d9a90", rain: 0, storm: 0, night: 0 },
+  // Soft rain in the harbour
+  { p: 5, top: "#7e9aa8", mid: "#afc1c4", low: "#e3e2d6", sun: "#e8eef0", bearing: 215, height: 48, light: 1.35, ambient: 2.0, ground: "#74898c", rain: 0.8, storm: 0.15, night: 0 },
+  // Big surf under a bright break in the clouds
+  { p: 6, top: "#6b8593", mid: "#a3b6bc", low: "#f3dfbd", sun: "#fff0d6", bearing: 200, height: 38, light: 1.9, ambient: 1.75, ground: "#7a8f8c", rain: 0.3, storm: 1, night: 0 },
+  { p: 6.6, top: "#7ba08f", mid: "#b7cfa8", low: "#f8e4a8", sun: "#ffe3a0", bearing: 160, height: 50, light: 2.2, ambient: 2.0, ground: "#8a9a6c", rain: 0.2, storm: 0.3, night: 0 },
+  { p: 7, top: "#6d9a84", mid: "#a9c89c", low: "#fae7a4", sun: "#ffe19a", bearing: 165, height: 50, light: 2.6, ambient: 2.7, ground: "#9aa36c", rain: 0, storm: 0.2, night: 0 },
+  // The coast road at sunset
+  { p: 7.45, top: "#454f8c", mid: "#dd7a72", low: "#ffc06b", sun: "#ffb46a", bearing: 262, height: 20, light: 2.5, ambient: 1.3, ground: "#6b5676", rain: 0, storm: 0.45, night: 0.35 },
+  { p: 7.8, top: "#1f2860", mid: "#4a4a92", low: "#c5709a", sun: "#c9b6ff", bearing: 235, height: 32, light: 1.4, ambient: 1.2, ground: "#3a3f70", rain: 0, storm: 0.25, night: 0.85 },
+  { p: 8, top: "#151c48", mid: "#222f68", low: "#454d90", sun: "#cdd6ff", bearing: 205, height: 40, light: 1.35, ambient: 1.25, ground: "#39406f", rain: 0, storm: 0.15, night: 1 },
+];
+
+export function airAt(p: number) {
+  let i = 0;
+  while (i < AIR.length - 2 && p > AIR[i + 1].p) i++;
+  const a = AIR[i];
+  const b = AIR[i + 1];
+  const t = smooth(a.p, b.p, p);
+  const mix = (x: string, y: string) => new THREE.Color(x).lerp(new THREE.Color(y), t);
+  const bearing = (lerp(a.bearing, b.bearing, t) * Math.PI) / 180;
+  const height = (lerp(a.height, b.height, t) * Math.PI) / 180;
+  return {
+    top: mix(a.top, b.top), mid: mix(a.mid, b.mid), low: mix(a.low, b.low), sun: mix(a.sun, b.sun), ground: mix(a.ground, b.ground),
+    // North is -z, east is +x
+    dir: new THREE.Vector3(Math.sin(bearing) * Math.cos(height), Math.sin(height), -Math.cos(bearing) * Math.cos(height)),
+    light: lerp(a.light, b.light, t), ambient: lerp(a.ambient, b.ambient, t),
+    rain: lerp(a.rain, b.rain, t), storm: lerp(a.storm, b.storm, t), night: lerp(a.night, b.night, t),
+  };
+}
+
+/** Sky made of torn paper bands, with the sun or moon as a stack of discs. */
+export function makeSky() {
+  const u = {
+    top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() },
+    sun: { value: new THREE.Color() }, night: { value: 0 }, time: { value: 0 },
+  };
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: u,
+    vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: /* glsl */ `
+      varying vec3 d; uniform vec3 top, mid, low, sun; uniform float night, time;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float level(vec3 v, float a){
+        float w = .018*sin(a*5.+1.) + .011*sin(a*13.) + .005*sin(a*31.);
+        return clamp(floor((v.y + .16 + w) * 11.) / 8., 0., 1.);
+      }
+      void main(){
+        vec3 v = normalize(d);
+        float a = atan(v.x, -v.z);
+        float b = level(v, a);
+        float above = level(normalize(v + vec3(0., .008, 0.)), a);
+        vec3 c = b < .5 ? mix(low, mid, b*2.) : mix(mid, top, b*2.-1.);
+        c *= above > b + .01 ? .9 : 1.;
+        // Sun or moon low in the west, over the water
+        vec3 s = normalize(vec3(-.93, mix(.16, .33, night), -.38));
+        float r = acos(clamp(dot(v, s), -1., 1.));
+        float size = mix(1., .62, night);
+        if (r < .21*size && night < .75) c = mix(c, sun, .35*(1.-night));
+        if (r < .15*size && night < .75) c = mix(c, sun, .55*(1.-night));
+        if (r < .095*size) c = mix(sun, vec3(1.,.96,.82), night);
+        // Pin-pricked stars
+        vec2 g = vec2(a*22., v.y*24.); vec2 id = floor(g);
+        vec2 o = vec2(h21(id), h21(id+7.))*.7+.15;
+        float star = step(length((fract(g)-o)*vec2(1.,1.)), .05*h21(id+3.)+.02) * step(.45, h21(id+13.));
+        c = mix(c, vec3(1.,.96,.84), star * night * smoothstep(.02,.2,v.y));
+        gl_FragColor = vec4(c, 1.);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  dome.renderOrder = -10;
+  dome.frustumCulled = false;
+
+  const clouds = new THREE.Group();
+  const rnd = seeded(8);
+  const mats: THREE.MeshBasicMaterial[] = [];
+  for (let k = 0; k < 3; k++) mats.push(new THREE.MeshBasicMaterial({ map: cloudArt(k), alphaTest: 0.5, alphaToCoverage: true, fog: false, side: THREE.DoubleSide }));
+  const items: { m: THREE.Mesh; a: number; h: number; r: number; v: number }[] = [];
+  for (let i = 0; i < 15; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(46, 23), mats[i % 3]);
+    m.scale.setScalar(0.6 + rnd() * 0.9);
+    m.frustumCulled = false;
+    clouds.add(m);
+    items.push({ m, a: (i / 15) * Math.PI * 2 + rnd() * 0.3, h: 66 + rnd() * 52, r: 190 + rnd() * 60, v: 0.002 + rnd() * 0.003 });
+  }
+  const tint = new THREE.Color();
+  return {
+    dome, clouds,
+    update(air: ReturnType<typeof airAt>, eye: THREE.Vector3, t: number) {
+      u.top.value.copy(air.top); u.mid.value.copy(air.mid); u.low.value.copy(air.low);
+      u.sun.value.copy(air.sun); u.night.value = air.night; u.time.value = t;
+      dome.position.copy(eye);
+      tint.set("#ffffff").lerp(air.mid, 0.28 + air.rain * 0.3 + air.night * 0.5);
+      for (const m of mats) m.color.copy(tint);
+      for (const o of items) {
+        const a = o.a + t * o.v;
+        o.m.position.set(eye.x + Math.sin(a) * o.r, o.h, eye.z - Math.cos(a) * o.r);
+        o.m.lookAt(eye.x, o.h, eye.z);
+      }
+    },
+  };
+}
+
+function cloudArt(seed: number) {
+  return art(8, 4, (p) => {
+    const r = seeded(60 + seed * 9);
+    const row = (y: number, s: number, color: string, shift: number) => {
+      const puffs: [number, number, number][] = [];
+      const count = 6;
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1);
+        puffs.push([-2.7 + u * 5.4 + shift, y + Math.sin(u * Math.PI) * 1.1 * s, (0.42 + Math.sin(u * Math.PI) * 0.62 + r() * 0.2) * s]);
+      }
+      p.puffs(color, puffs, y - 0.12 * s, 0.12);
+    };
+    row(1.35, 1, "#ffffff", 0.15);
+    row(0.95, 0.72, "#f3f6f4", -0.4);
+    row(0.7, 0.48, "#e6eeec", 0.7);
+  }, { res: 56, rim: 0.05 });
+}
+
+/** Thin strips of paper rain around the camera. */
+export function makeRain() {
+  const COUNT = 420;
+  const g = new THREE.InstancedBufferGeometry();
+  const plane = new THREE.PlaneGeometry(0.028, 0.75);
+  g.index = plane.index;
+  g.setAttribute("position", plane.attributes.position);
+  const rnd = seeded(2);
+  g.setAttribute("seed", new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: COUNT * 3 }, () => rnd())), 3));
+  g.instanceCount = COUNT;
+  const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, amount: { value: 0 } };
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: u, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute vec3 seed; uniform float time; uniform vec3 eye; uniform float amount; varying float a;
+      void main(){
+        vec3 box = vec3(34., 22., 34.);
+        vec3 p = seed * box;
+        p.y -= time * (9. + seed.x * 4.);
+        p.x += time * 1.6;
+        p = mod(p - eye, box) - box * .5 + eye;
+        vec4 mv = viewMatrix * vec4(p, 1.);
+        vec3 up = normalize((viewMatrix * vec4(-.16, 1., 0., 0.)).xyz);
+        vec3 side = normalize(cross(up, vec3(0., 0., 1.)));
+        mv.xyz += side * position.x + up * position.y;
+        a = step(seed.z, amount) * smoothstep(1.5, 5., -mv.z) * .7;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: "varying float a;void main(){if(a<.01)discard;gl_FragColor=vec4(.95,.98,1.,a);}",
+  }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 20;
+  return {
+    mesh,
+    update(amount: number, eye: THREE.Vector3, t: number) {
+      mesh.visible = amount > 0.02;
+      u.amount.value = amount; u.eye.value.copy(eye); u.time.value = t;
+    },
+  };
+}
+
+/** Paper fog that slides in from both sides and hides a change of set. */
+export function makeCurtain(camera: THREE.PerspectiveCamera) {
+  const g = new THREE.Group();
+  camera.add(g);
+  const mats = [0, 1, 2].map((k) => new THREE.MeshBasicMaterial({ map: cloudArt(k), alphaTest: 0.5, transparent: true, fog: false, depthTest: false, depthWrite: false }));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: C.fog, transparent: true, fog: false, depthTest: false, depthWrite: false }));
+  back.renderOrder = 900;
+  g.add(back);
+  const rnd = seeded(15);
+  const items = Array.from({ length: 22 }, (_, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), mats[i % 3]);
+    m.renderOrder = 901 + i;
+    g.add(m);
+    const side = i % 2 ? 1 : -1;
+    return { m, side, y: 1.05 - (Math.floor(i / 2) / 10) * 2.3, x: side * (0.35 + rnd() * 0.3), late: rnd() * 0.25 };
+  });
+  return {
+    /** 0 is clear, 1 is completely covered. */
+    update(cover: number, tint: THREE.Color) {
+      g.visible = cover > 0.001;
+      if (!g.visible) return;
+      const hh = Math.tan((camera.fov * Math.PI) / 360) * 2;
+      const hw = hh * camera.aspect;
+      g.position.z = -2;
+      const s = Math.max(hw, hh * 0.8);
+      for (const o of items) {
+        const k = smooth(o.late, 0.75 + o.late, cover);
+        o.m.scale.setScalar(s * 1.05);
+        o.m.position.set(lerp(o.side * hw * 2.6 + o.side * s * 0.3, o.x * hw, k), o.y * hh, 0);
+      }
+      for (const m of mats) m.color.copy(tint);
+      (back.material as THREE.MeshBasicMaterial).color.copy(tint);
+      (back.material as THREE.MeshBasicMaterial).opacity = clamp((cover - 0.8) / 0.15);
+    },
+  };
+}

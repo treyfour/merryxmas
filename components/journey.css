@@ -1,0 +1,370 @@
+.journey {
+  --ink: #1b2a3c;
+  --paper: #fffdf6;
+  --orange: #c93f20;
+  --table: #17473d;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--table);
+  color: var(--ink);
+  font: 500 17px/1.4 var(--font-text), system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+.journey canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+.journey canvas.looking {
+  cursor: grabbing;
+}
+.journey button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.journey button:focus-visible {
+  outline: 3px solid #f8b62d;
+  outline-offset: 3px;
+}
+
+/* A slip of paper with the place name, like the ones glued into pop-up books */
+.slip {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + clamp(14px, 3vw, 32px));
+  left: clamp(14px, 3vw, 36px);
+  max-width: min(430px, calc(100vw - 28px));
+  padding: 14px 22px 16px 20px;
+  background: var(--paper);
+  box-shadow: 0 1px 0 #d8d0bd, 0 10px 22px rgb(16 24 40 / 0.26);
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: opacity 0.35s, transform 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.slip[data-shown="false"] {
+  opacity: 0;
+  transform: perspective(700px) rotateX(-80deg);
+}
+.slip h1 {
+  margin: 0;
+  font: 400 clamp(29px, 4vw, 46px) / 1 var(--font-place), "Arial Black", sans-serif;
+}
+.slip p {
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+
+.dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + clamp(12px, 2.4vh, 26px));
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+.journey .ticket {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  max-width: 100%;
+  padding: 8px 24px;
+  border: 0;
+  background: var(--orange);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  box-shadow: 0 1px 0 #8a2a14, 0 10px 22px rgb(16 24 40 / 0.3);
+  /* Notched like a ticket stub */
+  --n: radial-gradient(circle at 0 50%, #0000 7px, #000 7.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, #0000 7px, #000 7.5px) right / 51% 100% no-repeat;
+  -webkit-mask: var(--n);
+  mask: var(--n);
+}
+.journey .ticket:hover {
+  background: #b63518;
+}
+.ticket svg {
+  flex: none;
+  animation: nudge 1.7s ease-in-out infinite;
+}
+.ticket[data-moving="true"] {
+  background: var(--ink);
+}
+@keyframes nudge {
+  0%, 60%, 100% { transform: none; }
+  80% { transform: translateX(6px); }
+}
+
+.route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(680px, 100%);
+  padding: 0 6px 0 16px;
+  background: var(--paper);
+  box-shadow: 0 1px 0 #d8d0bd, 0 10px 22px rgb(16 24 40 / 0.26);
+}
+.road {
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  min-width: 0;
+}
+.road::before {
+  content: "";
+  position: absolute;
+  inset: 50% 14px auto;
+  height: 6px;
+  margin-top: -3px;
+  background: #56616f;
+}
+.road::after {
+  content: "";
+  position: absolute;
+  inset: 50% 14px auto;
+  height: 0;
+  margin-top: -0.5px;
+  border-top: 1px dashed #fbd77a;
+}
+.journey .stop {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 28px;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.stop::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  transform: translate(-50%, -50%);
+  transition: scale 0.2s;
+}
+.stop[data-passed="true"]::before {
+  background: #f8b62d;
+}
+.stop:hover::before {
+  scale: 1.35;
+}
+.stop span {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  padding: 4px 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.stop:not([aria-current]):hover span,
+.stop:focus-visible span {
+  opacity: 1;
+}
+.suv {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 14px;
+  right: 14px;
+  height: 0;
+  pointer-events: none;
+}
+.suv svg {
+  position: absolute;
+  left: var(--at, 0%);
+  width: 38px;
+  transform: translate(-50%, -78%);
+}
+.journey .mapkey {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-weight: 700;
+}
+.mapkey:hover {
+  text-decoration: underline;
+}
+
+.hint {
+  margin: 0;
+  padding: 3px 12px;
+  background: rgb(27 42 60 / 0.78);
+  color: #fff;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.pins[data-shown="false"] {
+  opacity: 0;
+  visibility: hidden;
+}
+.journey .pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+.pin i {
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 2px;
+  height: var(--stem);
+  background: var(--ink);
+}
+.pin i::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #f8b62d;
+}
+.pin b {
+  position: absolute;
+  bottom: var(--stem);
+  left: 0;
+  padding: 7px 12px;
+  background: var(--paper);
+  font-size: 16px;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgb(16 24 40 / 0.28);
+  transform: translateX(var(--shift));
+}
+.pin[data-below="true"] i {
+  bottom: auto;
+  top: 0;
+}
+.pin[data-below="true"] i::after {
+  bottom: auto;
+  top: -7px;
+}
+.pin[data-below="true"] b {
+  bottom: auto;
+  top: var(--stem);
+}
+.pin:hover b,
+.pin[aria-current] b {
+  background: var(--orange);
+  color: #fff;
+}
+/* On tall screens the coast runs bottom to top, so labels sit beside it */
+@media (max-aspect-ratio: 1/1) {
+  .pin[data-below] i {
+    left: 0;
+    top: auto;
+    bottom: -1px;
+    width: var(--side);
+    height: 2px;
+  }
+  .pin[data-below] i::after { top: auto; bottom: -6px; }
+  .pin[data-below] b {
+    top: auto;
+    bottom: -17px;
+    left: var(--side);
+    font-size: 15px;
+    transform: none;
+  }
+  .pin[data-left="true"] i {
+    left: auto;
+    right: 0;
+  }
+  .pin[data-left="true"] i::after {
+    left: auto;
+    right: -6px;
+  }
+  .pin[data-left="true"] b {
+    left: auto;
+    right: var(--side);
+  }
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  background: var(--table);
+  color: #fffdf6;
+  text-align: center;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.loading strong {
+  font: 400 clamp(26px, 4vw, 40px) / 1.1 var(--font-place), "Arial Black", sans-serif;
+}
+.loading[data-done="true"] {
+  opacity: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 560px) {
+  .slip { padding: 11px 16px 13px 14px; }
+  .journey { font-size: 16px; }
+  .route { padding-left: 6px; gap: 0; }
+  .journey .mapkey { padding: 0 9px; }
+  .suv svg { width: 32px; }
+  .journey .ticket { font-size: 17px; padding: 8px 20px; }
+}
+@media (max-height: 480px) {
+  .hint { display: none; }
+  .dock { gap: 7px; }
+  .journey .ticket { min-height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slip, .loading, .pins { transition-duration: 0.01s; }
+  .ticket svg { animation: none; }
+}
