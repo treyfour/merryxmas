@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The long way up
 
-## Getting Started
-
-First, run the development server:
+A paper greeting card you can open. The front is an engraved lobster. Inside is a pop-up San Francisco. A driverless car takes you over Divisadero and down to the Marina, then the rental car heads for the Golden Gate and up a coastline that folds up around it, all the way to a cottage in Mendocino. The camera pulls out to show the whole route on the map, and the last page asks where to go next.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting around
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| To do this | Do this |
+| --- | --- |
+| Go to the next place | Tap or click anywhere, scroll down, swipe up, or press → |
+| Go back | Scroll up, swipe down, or press ← |
+| Look around | Drag |
+| Jump to a place | Use the road at the bottom, or open the map (M) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Changing things
 
-## Learn More
+Everything is drawn in code. There are no image or 3D model files.
 
-To learn more about Next.js, take a look at the following resources:
+| To change | Edit |
+| --- | --- |
+| Names, captions and prompts | `lib/journey/stops.ts` |
+| How the people and the dog look | `lib/journey/people.ts` |
+| The pop-up pages | `lib/journey/spreads.ts` |
+| The lobster | `lib/journey/lobster.ts` |
+| The cars | `lib/journey/vehicles.ts` |
+| Weather, light and time of day at each stop | `AIR` in `lib/journey/atmosphere.ts` |
+| Camera framing at each stop | `HEROES` in `lib/journey/engine.ts` |
+| The shape of the coast and road | `lib/journey/coast.ts` |
+| The city | `lib/journey/city.ts` |
+| The Marina | `lib/journey/marina.ts` |
+| The next adventures on the signpost | `NEXT` in `lib/journey/stops.ts` |
+| The side-on bridge | `lib/journey/bridge.ts` |
+| The oyster farm | `lib/journey/tomales.ts` |
+| The cottage | `lib/journey/cottage.ts` |
+| Everything else along the road | `lib/journey/scenery.ts` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **One number runs the story.** `p` goes from 0 (closed card) to 9 (last page). `draw(p, time)` in `engine.ts` works out the whole picture from it, so any moment can be drawn on its own.
+- **The pop-ups are real pop-up geometry.** `VFold` in `book.ts` solves the V-fold used in paper pop-up books, so every sheet stays rigid as the page turns.
+- **The coast is a stack of contour sheets.** `coast.ts` cuts a height map into layers of card. A small shader keeps everything ahead of the car folded flat.
+- **React only handles the words and buttons.** `components/Journey.tsx` starts the engine and passes it taps, scrolls and drags.
