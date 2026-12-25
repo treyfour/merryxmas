@@ -1,15 +1,15 @@
 import * as THREE from "three";
 import { airAt, makeCurtain, makeRain, makeSky } from "./atmosphere";
 import { makeBook } from "./book";
-import { landHeight, makeLand, makeRoad, makeSea, roadAt, roadHeading, roadY, unfold } from "./coast";
+import { landHeight, makeLand, makeRoad, makeRoute, makeSea, roadAt, roadHeading, roadY, unfold } from "./coast";
 import { installCurve } from "./curve";
 import { clamp, lerp, smooth } from "./paper";
 import { lamps, makeScenery } from "./scenery";
-import { FINALE_STOP, LAST_BOOK_STOP, PASSING, STOPS } from "./stops";
+import { FINALE_STOP, LAST_BOOK_STOP, MAP_STOP, PASSING, STOPS } from "./stops";
 import { makeCar } from "./vehicles";
 
 /** Seconds each leg takes, indexed by the stop it arrives at. */
-const LEG = [0, 3, 17, 8.5, 7, 8, 19, 6.5];
+const LEG = [0, 3, 17, 8.5, 7, 8, 19, 11, 6];
 /** Where in a leg the set changes behind the paper fog. */
 const INTO_COAST = LAST_BOOK_STOP + 0.16;
 const INTO_CARD = FINALE_STOP - 0.55;
@@ -21,11 +21,11 @@ const pose = (): Pose => ({ eye: new THREE.Vector3(), look: new THREE.Vector3(),
 const HEROES: Record<string, { at: [x: number, y: number, n: number]; bearing: number; tilt: number; dist: number; wide?: number }> = {
   // Square on from the bay, so the bridge reads like a page of the book
   "golden-gate": { at: [0, 6.8, -12], bearing: 92, tilt: 5, dist: 41, wide: 28 },
-  // The view from the road over the yard to the water
-  "tomales-bay": { at: [0.4, 2.3, 98.6], bearing: 104, tilt: 17, dist: 19 },
+  // High enough to look over the yard, so most of the picture is water
+  "tomales-bay": { at: [-4, 0.6, 97.8], bearing: 103, tilt: 24, dist: 26 },
   "bodega-bay": { at: [-2, 1.8, 169], bearing: 138, tilt: 17, dist: 24 },
   jenner: { at: [-13, 5, 255], bearing: 204, tilt: 10, dist: 27 },
-  "heritage-house": { at: [-9, 6.1, 436.8], bearing: 145, tilt: 8, dist: 13.4, wide: 7.8 },
+  "heritage-house": { at: [-9, 9.3, 436.8], bearing: 145, tilt: 8, dist: 13.4, wide: 7.8 },
 };
 
 export type Frame = {
@@ -35,7 +35,9 @@ export type Frame = {
   map: number;
   /** A place going by outside the window, or "". */
   passing: string;
-  /** Screen position of each stop in map view, in CSS pixels. */
+  /** True while `pins` are on screen: in the map, and at the zoom out. */
+  pinned: boolean;
+  /** Screen position of each stop on the map, in CSS pixels. */
   pins: { x: number; y: number }[];
 };
 
@@ -84,7 +86,8 @@ export function createEngine(
   const car = makeCar("suv");
   const sky = makeSky();
   const rain = makeRain();
-  coast.add(land.group, sea.mesh, makeRoad(-213, 468), scenery.group, car.group, sky.dome, sky.clouds, rain.mesh);
+  const route = makeRoute(STOPS[LAST_BOOK_STOP].n, STOPS[MAP_STOP].n);
+  coast.add(route.mesh, land.group, sea.mesh, makeRoad(-213, 468), scenery.group, car.group, sky.dome, sky.clouds, rain.mesh);
   scene.add(coast);
   const curtain = makeCurtain(camera);
   const fog = new THREE.Fog("#ffffff", 60, 260);
@@ -149,12 +152,6 @@ export function createEngine(
     roadAt(n + 7 + lift * 9, out.look);
     out.look.y += 1.1;
     out.fov = 46 + tall() * 20;
-    if (n < -108 && n > -135) {
-      // Let the car swing through the crooked street while we follow straight down
-      const k = smooth(-135, -129, n) * (1 - smooth(-114, -108, n));
-      out.eye.x *= 1 - k * 0.8;
-      out.look.x *= 1 - k * 0.6;
-    }
     // Turn to the water for the sunset
     const west = smooth(367, 379, n) * (1 - smooth(398, 416, n));
     out.eye.x += west * 7;
@@ -163,12 +160,44 @@ export function createEngine(
     return out;
   };
 
+  /** High over the city, looking north: streets, then trees, then the land runs out at the bridge. */
+  const cityPose = (n: number, out: Pose) => {
+    const t = tall();
+    out.eye.set(9, 44 + t * 14, -(n - 40 - t * 14));
+    out.look.set(1, 0, -(n + 24));
+    out.fov = 46 + t * 22;
+    return out;
+  };
+  /** From the cottage window to the whole route, in one pull. `u` runs 0 to 1. */
+  const risePose = (u: number, out: Pose) => {
+    const h = HEROES["heritage-house"];
+    const t = tall();
+    const wide = camera.aspect > 1;
+    const lens = 36 + t * 24;
+    const half = Math.tan((lens * Math.PI) / 360);
+    // bearing, tilt, distance, and what we look at: the room, the headland, the map
+    const keys = [
+      [h.bearing, h.tilt + t * 8, fit(h.wide ?? 8, lens, h.dist), h.at[0] + t * 1.5, h.at[1], h.at[2]],
+      [138, 30, 78 + t * 40, -24, 2, 434],
+      wide
+        ? [90, 54, Math.max(380 / (half * camera.aspect), 105 / half), -28, 0, 128]
+        : [180, 73, Math.max(450 / half, 85 / (half * camera.aspect)), 12, 0, 95],
+    ];
+    const a = smooth(0, 0.46, u);
+    const b = smooth(0.5, 1, u);
+    const [bearing, tilt, , x, y, n] = keys[0].map((v0, k) => lerp(lerp(v0, keys[1][k], a), keys[2][k], b));
+    // Distance grows by ratio, so the zoom feels even
+    const dist = Math.exp(lerp(lerp(Math.log(keys[0][2]), Math.log(keys[1][2]), a), Math.log(keys[2][2]), b));
+    return orbit(out, v.set(x, y, -n), bearing, tilt, dist, lens);
+  };
+
   const A = pose();
   const B = pose();
   const K = pose();
   const P = pose();
   const labelAt = STOPS.map((s) => roadAt(s.n));
   let passing = "";
+  let pinned = false;
   const pins = STOPS.map(() => ({ x: 0, y: 0 }));
 
   /** Everything on screen is worked out from where we are in the story, `p`. */
@@ -228,12 +257,15 @@ export function createEngine(
       let n: number;
       if (p <= INTO_COAST) n = STOPS[Math.round(p)].n;
       else if (p < LAST_BOOK_STOP + 1) {
-        n = lerp(-203, STOPS[LAST_BOOK_STOP + 1].n, easeDrive((u - 0.12) / 0.88));
+        n = lerp(STOPS[LAST_BOOK_STOP].n, STOPS[LAST_BOOK_STOP + 1].n, easeDrive((u - 0.12) / 0.88));
       } else if (p >= FINALE_STOP - 1) n = STOPS[FINALE_STOP - 1].n;
       else n = lerp(STOPS[i].n, STOPS[i + 1].n, easeDrive(u));
 
       passing = PASSING.find((s) => n > s.from && n < s.to)?.name ?? "";
-      unfold.value = mapOn ? 1000 : n + 62 - (n < -70 ? 8 : 26) * smooth(0, 0.2, u) * (1 - smooth(0.72, 1, u));
+      // The city, the shore and the bridge stand up ahead of us as we climb
+      const aerial = smooth(-147, -102, n);
+      const reach = n < -20 ? 54 + 70 * smooth(-147, -100, n) : 62 - 26 * smooth(0, 0.2, u) * (1 - smooth(0.72, 1, u));
+      unfold.value = mapOn || p > MAP_STOP - 1 ? 1000 : n + reach;
       roadAt(n, car.group.position);
       car.group.position.y += 0.06;
       const slope = Math.atan2(roadY(n + 0.8) - roadY(n - 0.8), 1.6);
@@ -244,19 +276,17 @@ export function createEngine(
       if (p <= INTO_COAST || mapOn) {
         chasePose(n, 0, P);
       } else if (p < LAST_BOOK_STOP + 1) {
-        // Rise over the rooftops at the top of the hill, then drop back to the street
-        const lift = 0.42 * smooth(-172, -152, n) * (1 - smooth(-146, -130, n));
-        chasePose(n, lift, K, 0);
+        // A few quiet blocks at street level, then up over the rooftops
+        chasePose(n, 0, K);
+        cityPose(n, A);
+        mixPose(K, A, aerial, K);
         heroPose(LAST_BOOK_STOP + 1, B);
-        // Swing right out over the water as the bridge stands up
-        mixPose(K, B, smooth(0.8, 1, u), P);
-        P.eye.x += Math.sin(smooth(0.8, 1, u) * Math.PI) * 8;
+        // Swing out over the water to see the bridge side-on
+        mixPose(K, B, smooth(0.74, 1, u), P);
       } else if (p >= FINALE_STOP - 1) {
-        // Drift up off the headland into the night sky
-        heroPose(FINALE_STOP - 1, P);
-        const up = smooth(0, 0.45, u);
-        P.eye.y += up * 30;
-        P.look.y += up * 14;
+        risePose(1, P);
+      } else if (p >= MAP_STOP - 1) {
+        risePose(u, P);
       } else {
         const long = STOPS[i + 1].id === "heritage-house";
         const lift = long
@@ -268,6 +298,9 @@ export function createEngine(
         mixPose(A, K, smooth(0, long ? 0.12 : 0.24, u), P);
         if (u > 0.5) mixPose(P, B, smooth(long ? 0.84 : 0.76, 1, u), P);
       }
+      const high = Math.max(0, P.eye.y - 40);
+      fog.near = 60 + high * 3;
+      fog.far = 260 + high * 6;
       // Never let the camera sink into a hill
       const floor = landHeight(P.eye.x, -P.eye.z);
       P.eye.y = Math.max(P.eye.y, floor + 1.7, 1.4);
@@ -276,7 +309,8 @@ export function createEngine(
 
       sky.update(air, P.eye, t);
       rain.update(mapOn ? 0 : air.rain, P.eye, t);
-      sky.dome.visible = sky.clouds.visible = !mapOn;
+      sky.dome.visible = !mapOn;
+      sky.clouds.visible = !mapOn && P.eye.y < 130;
       fog.color.copy(air.low).lerp(air.mid, 0.35);
       scene.fog = mapOn ? null : fog;
       background.copy(fog.color);
@@ -285,6 +319,8 @@ export function createEngine(
       sea.uniforms.uStorm.value = mapOn ? 0.12 : Math.max(air.storm * 0.35, near * near);
       sea.uniforms.uTime.value = t;
       scenery.update(t, mapOn ? 9999 : n);
+      if (mapOn) route.update(n, 1);
+      else route.update(lerp(STOPS[LAST_BOOK_STOP].n, n, smooth(0.6, 0.98, p - MAP_STOP + 1)), p > MAP_STOP - 1 ? smooth(0.56, 0.62, p - MAP_STOP + 1) : 0);
 
       if (mapOn) {
         hemi.color.set("#fff6ea"); hemi.groundColor.set("#6d9a90"); hemi.intensity = 1.8;
@@ -298,14 +334,14 @@ export function createEngine(
         sun.intensity = air.light;
         const focus = new THREE.Vector3().lerpVectors(P.eye, P.look, 1.15);
         focus.y = 3;
-        aimSun(air.dir, focus, 30);
+        aimSun(air.dir, focus, Math.min(400, 30 + Math.max(0, P.eye.y - 14) * 1.1));
       }
       lamps.window.emissiveIntensity = mapOn ? 0 : air.night * 1.1;
       lamps.bulb.emissiveIntensity = 0.2 + (mapOn ? 0 : air.night);
     }
 
-    camera.near = mapOn ? 200 : 0.1;
-    camera.far = mapOn ? 3000 : 700;
+    camera.near = mapOn ? 200 : Math.max(0.1, (P.eye.y - 40) * 0.1);
+    camera.far = mapOn || P.eye.y > 100 ? 3000 : 700;
     camera.fov = P.fov;
     camera.position.copy(P.eye);
     camera.lookAt(P.look);
@@ -317,7 +353,8 @@ export function createEngine(
     curtain.update(cover, tint);
     renderer.render(scene, camera);
 
-    if (mapOn) {
+    pinned = mapOn || (p > MAP_STOP - 0.05 && p < MAP_STOP + 0.2);
+    if (pinned) {
       labelAt.forEach((at, k) => {
         v.copy(at).project(camera);
         pins[k].x = ((v.x + 1) / 2) * width;
@@ -438,7 +475,7 @@ export function createEngine(
       if (jump.k >= 1) jump = null;
     }
     veil.style.opacity = String(jump ? 1 - Math.abs(jump.k - 0.5) * 2 : 0);
-    onFrame({ p, moving: clock < 1 || !!jump, target: jump ? jump.to : to, map, passing, pins });
+    onFrame({ p, moving: clock < 1 || !!jump, target: jump ? jump.to : to, map, passing, pinned, pins });
   };
 
   // Jumps between far-apart places fade through fog-coloured paper

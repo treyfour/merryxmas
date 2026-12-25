@@ -11,6 +11,8 @@ export type Stop = {
   /** Shown on the ticket while travelling to this stop. */
   travelling: string;
   n: number;
+  /** What the map calls it, when that differs from the name. */
+  pin?: string;
 };
 
 export const STOPS: Stop[] = [
@@ -20,7 +22,7 @@ export const STOPS: Stop[] = [
     line: "",
     invite: "Back to the cover",
     travelling: "Closing the card",
-    n: -130,
+    n: -158,
   },
   {
     id: "san-francisco",
@@ -28,7 +30,7 @@ export const STOPS: Stop[] = [
     line: "First, a ride in a car with no driver.",
     invite: "Open the card",
     travelling: "Opening the card",
-    n: -130,
+    n: -158,
   },
   {
     id: "golden-gate",
@@ -65,9 +67,18 @@ export const STOPS: Stop[] = [
   {
     id: "heritage-house",
     name: "Heritage House",
-    line: "Mendocino at last. Fire lit, movie on.",
+    pin: "Mendocino",
+    line: "Fire lit, movie on.",
     invite: "Drive through the redwoods to Mendocino",
     travelling: "Driving to Mendocino",
+    n: 431,
+  },
+  {
+    id: "whole-way",
+    name: "Mendocino, California",
+    line: "All the way up the coast from San Francisco.",
+    invite: "See how far we came",
+    travelling: "Rising over Mendocino",
     n: 431,
   },
   {
@@ -82,7 +93,7 @@ export const STOPS: Stop[] = [
 
 /** Places we pass without stopping. Their names show while the car goes by. */
 export const PASSING = [
-  { name: "The Presidio", from: -82, to: -52 },
+  { name: "The Presidio", from: -84, to: -42 },
   { name: "The Russian River", from: 208, to: 228 },
   { name: "The redwoods", from: 290, to: 352 },
 ];
@@ -90,4 +101,6 @@ export const PASSING = [
 /** Stops up to and including this one happen on the pop-up pages. */
 export const LAST_BOOK_STOP = 1;
 /** Stops from here on are back in the card. */
-export const FINALE_STOP = 7;
+export const FINALE_STOP = 8;
+/** The zoom out from the cottage to the whole route. */
+export const MAP_STOP = 7;

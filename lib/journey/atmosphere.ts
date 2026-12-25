@@ -41,6 +41,10 @@ const AIR: Air[] = [
   { p: 5.8, disc: 318, top: "#232c68", mid: "#5c4a90", low: "#c0708c", sun: "#c79ac8", bearing: 255, height: 24, light: 1.5, ambient: 1.25, ground: "#4d4573", rain: 0, storm: 0.3, night: 0.7 },
   { p: 5.92, disc: 292, top: "#121944", mid: "#222f6a", low: "#4c4f92", sun: "#cdd6ff", bearing: 215, height: 36, light: 1.1, ambient: 1.1, ground: "#363d6a", rain: 0, storm: 0.2, night: 1 },
   { p: 6, disc: 292, top: "#10163c", mid: "#1d2960", low: "#3d4684", sun: "#c4cfff", bearing: 205, height: 40, light: 1.05, ambient: 1.05, ground: "#323963", rain: 0, storm: 0.15, night: 1 },
+  // Morning comes as we rise off the bluff
+  { p: 6.22, disc: 292, top: "#2c3a78", mid: "#6a6aa8", low: "#f0a58c", sun: "#ffd0a8", bearing: 150, height: 34, light: 1.6, ambient: 1.4, ground: "#5d6a80", rain: 0, storm: 0.6, night: 0.45 },
+  { p: 6.45, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff0d2", bearing: 140, height: 40, light: 2.3, ambient: 1.65, ground: "#6d9a90", rain: 0, storm: 1, night: 0 },
+  { p: 7, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff1dc", bearing: 140, height: 44, light: 2.2, ambient: 1.75, ground: "#6d9a90", rain: 0, storm: 0.3, night: 0 },
 ];
 
 export function airAt(p: number) {

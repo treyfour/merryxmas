@@ -107,8 +107,8 @@ export function makeOysterFarm(group: THREE.Group, put: Put, ticks: Tick[], disp
   // The dock
   {
     const parts: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 26; i++) parts.push(box(2, 0.12, 0.44, 0, 0, -i * 0.48, ["#b8966f", "#a88765", "#c2a17a"][i % 3]));
-    for (let i = 0; i < 6; i++) for (const x of [-1.02, 1.02]) parts.push(tube(0.13, i % 2 ? 3.2 : 2.3, x, i % 2 ? -0.35 : -0.9, -1 - i * 2.1, "#6e5440"));
+    for (let i = 0; i < 44; i++) parts.push(box(2, 0.12, 0.44, 0, 0, -i * 0.48, ["#b8966f", "#a88765", "#c2a17a"][i % 3]));
+    for (let i = 0; i < 10; i++) for (const x of [-1.02, 1.02]) parts.push(tube(0.13, i % 2 ? 3.2 : 2.3, x, i % 2 ? -0.35 : -0.9, -1 - i * 2.1, "#6e5440"));
     // Hand rail at the far end, white tubs and a sorting table on the way
     for (let i = 0; i < 4; i++) parts.push(box(0.07, 0.9, 0.07, -0.94, 0.5, -7.6 - i * 1.4, "#8a6b50"));
     for (const y of [0.55, 0.92]) parts.push(box(0.06, 0.06, 4.3, -0.94, y, -9.7, "#8a6b50"));
@@ -270,7 +270,7 @@ export function makeOysterFarm(group: THREE.Group, put: Put, ticks: Tick[], disp
 
   // Rows of floating oyster bags out in the bay
   {
-    const rows = 5;
+    const rows = 6;
     const per = 14;
     const bag = mergeGeometries([
       box(0.95, 0.24, 0.52, 0, 0.02, 0, "#4d5a66"),
@@ -281,7 +281,7 @@ export function makeOysterFarm(group: THREE.Group, put: Put, ticks: Tick[], disp
     bags.castShadow = bags.receiveShadow = true;
     bags.frustumCulled = false;
     group.add(bags);
-    const rowX = (r: number) => -7 - r * 1.8;
+    const rowX = (r: number) => -9 - r * 3.4;
     const start = 97;
     const buoys: THREE.Mesh[] = [];
     for (let r = 0; r < rows; r++) {

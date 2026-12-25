@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { C, card, seeded, solid } from "./paper";
-import { CROSSINGS, foldable, foldableShadow, landHeight, roadX, roadY } from "./coast";
+import { CROSSINGS, foldable, foldableShadow, landHeight, roadY } from "./coast";
 import { box, paint } from "./shapes";
 import type { Put, Tick } from "./scenery";
 import { makeCar } from "./vehicles";
@@ -65,8 +65,6 @@ const streetTree = () => mergeGeometries([
   paint(new THREE.IcosahedronGeometry(0.72, 1).translate(0, 1.75, 0), "#3f8a5a"),
   paint(new THREE.IcosahedronGeometry(0.5, 1).translate(0.4, 2.15, 0.1), "#56a067"),
 ]);
-const flowers = () => mergeGeometries(Array.from({ length: 7 }, (_, i) =>
-  paint(new THREE.IcosahedronGeometry(0.26, 0).translate(Math.cos(i * 2.4) * 0.5, 0.18 + (i % 2) * 0.12, Math.sin(i * 2.4) * 0.5), ["#ec7f9b", "#4d8b55", "#f3b0c0", "#5d9657", "#e2502e"][i % 5])));
 const lampPost = () => mergeGeometries([box(0.08, 2.9, 0.08, 0, 1.2, 0, "#33434f"), box(0.62, 0.07, 0.08, 0.28, 2.62, 0, "#33434f"), box(0.26, 0.1, 0.16, 0.5, 2.56, 0, "#fff1c9")]);
 
 export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
@@ -90,31 +88,25 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   const towers = [tower(4, 15, "#39788a", "#a9d8da"), tower(4.4, 19, "#8fc4c6", "#e9f6f4"), tower(3.6, 12, "#e8785c", "#fbd9b4"), tower(4.2, 10, "#f7f0e2", "#7d9aa8"), tower(3.8, 22, "#2c5f74", "#8fc4c6")];
   const cars = ["#e2502e", "#3d8a8c", "#f3c14f", "#f7f0e2", "#54375c"].map(parked);
   const tree = streetTree();
-  const bed = flowers();
   const lamp = lampPost();
 
   // Painted ladies shoulder to shoulder on both sides of the street
   let k = 0;
   for (let n = TOP; n < END - 2; n += 2.42) {
     if (!free(n, 2.5)) continue;
-    const crooked = n > -131 && n < -109;
     for (const side of [-1, 1]) {
-      const back = crooked ? 7.6 : 5.6;
-      add(homes[(k * 3 + (side > 0 ? 2 : 0)) % homes.length], side * back, roadY(n) - 0.1, n, side > 0 ? -Math.PI / 2 : Math.PI / 2, 1 + rnd() * 0.08);
-      if (!crooked && k % 4 === 1) add(tree, side * 3.05, roadY(n) - 0.1, n, rnd() * 6, 0.9);
-      else if (!crooked && k % 4 === 3) add(lamp, side * 2.6, roadY(n) - 0.1, n, side > 0 ? Math.PI : 0);
-      else if (!crooked && rnd() < 0.72) add(cars[Math.floor(rnd() * cars.length)], side * 2.25, roadY(n) - 0.1, n, side > 0 ? 0 : Math.PI);
+      add(homes[(k * 3 + (side > 0 ? 2 : 0)) % homes.length], side * 5.6, roadY(n) - 0.1, n, side > 0 ? -Math.PI / 2 : Math.PI / 2, 1 + rnd() * 0.08);
+      if (k % 4 === 1) add(tree, side * 3.05, roadY(n) - 0.1, n, rnd() * 6, 0.9);
+      else if (k % 4 === 3) add(lamp, side * 2.6, roadY(n) - 0.1, n, side > 0 ? Math.PI : 0);
+      else if (rnd() < 0.72) add(cars[Math.floor(rnd() * cars.length)], side * 2.25, roadY(n) - 0.1, n, side > 0 ? 0 : Math.PI);
       k++;
     }
   }
-  // Flower beds in the bends of the crooked street
-  for (let n = -130; n < -109; n += 1.15) for (const side of [-1, 1]) for (const d of [2.6, 3.7]) add(bed, roadX(n) + side * d, roadY(n) - 0.12, n, rnd() * 6, 0.95);
-
   // Blocks behind, thinning out to the hills in the west and downtown in the east
   for (let n = TOP; n < END; n += 3.6) for (let x = -52; x < 60; x += 3.7) {
     if (Math.abs(x) < 10 || !free(n, 3) || landHeight(x, n) < 1) continue;
     if (x < -30 && rnd() < 0.6) continue;
-    const downtown = x > 14 && x < 48 && n > -204 && n < -118;
+    const downtown = x > 14 && x < 48 && n > -204 && n < -104;
     if (downtown) {
       if (rnd() < 0.3) add(towers[Math.floor(rnd() * towers.length)], x, ground(x, n), n, 0, 0.7 + rnd() * 0.4);
       else if (rnd() < 0.5) add(flats[Math.floor(rnd() * flats.length)], x, ground(x, n), n, 0, 1.1);
@@ -136,7 +128,7 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   for (const c of CROSSINGS) {
     const y = roadY(c) - 0.02;
     const strip = new THREE.Group();
-    strip.add(solid(new THREE.BoxGeometry(104, 0.5, 2.6), card("#5d6b78"), 0, -0.25, 0));
+    strip.add(solid(new THREE.BoxGeometry(72, 0.5, 2.6), card("#5d6b78"), 0, -0.25, 0));
     for (const z of [-1.75, 1.75]) for (let i = -2; i <= 2; i++) strip.add(solid(new THREE.BoxGeometry(0.28, 0.02, 0.7), card(C.white), i * 0.52, 0.1, z));
     put(strip, 0, c, y);
   }
@@ -145,14 +137,14 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   const pyramid = new THREE.Group();
   pyramid.add(solid(new THREE.ConeGeometry(3.1, 27, 4).rotateY(Math.PI / 4).translate(0, 13.5, 0), card(C.white)));
   for (const s of [-1, 1]) pyramid.add(solid(new THREE.BoxGeometry(0.5, 7, 1).translate(s * 0.95, 15.5, 0), card("#e3e8e4")));
-  put(pyramid, 21, -146);
+  put(pyramid, 17, -117);
   const sales = new THREE.Group();
   sales.add(solid(new THREE.CylinderGeometry(2.3, 2.7, 25, 18).translate(0, 12.5, 0), card("#8fc4c6")), solid(new THREE.SphereGeometry(2.3, 18, 10, 0, 6.3, 0, 1.57).scale(1, 1.3, 1).translate(0, 25, 0), card("#a9d8da")));
   for (let y = 2; y < 25; y += 1.6) sales.add(solid(new THREE.CylinderGeometry(2.62 - y * 0.012, 2.64 - y * 0.012, 0.14, 18).translate(0, y, 0), card("#e9f6f4")));
-  put(sales, 31, -168);
+  put(sales, 27, -130);
   const coit = new THREE.Group();
   coit.add(solid(new THREE.CylinderGeometry(0.95, 1.15, 9, 14).translate(0, 4.5, 0), card("#fbeed3")), solid(new THREE.CylinderGeometry(1.15, 1.15, 0.5, 14).translate(0, 9, 0), card("#fbeed3")), solid(new THREE.CylinderGeometry(0.85, 0.85, 1.1, 14).translate(0, 9.8, 0), card("#d8b98a")));
-  put(coit, 17, -104);
+  put(coit, 24, -97);
   const sutro = new THREE.Group();
   for (const a of [0, 2.1, 4.2]) {
     const leg = solid(new THREE.CylinderGeometry(0.16, 0.24, 17, 6), card(C.orange), Math.cos(a) * 1.1, 8.5, Math.sin(a) * 1.1);
@@ -167,17 +159,17 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   for (const x of [-1.7, -0.85, 0, 0.85, 1.7]) for (const z of [-0.56, 0.56]) cable.add(solid(new THREE.BoxGeometry(0.1, 0.9, 0.1), card("#f7e6c0"), x, 1.5, z));
   cable.add(solid(new THREE.BoxGeometry(3.9, 0.14, 1.45), card("#f7e6c0"), 0, 1.98, 0), solid(new THREE.BoxGeometry(2.7, 0.26, 0.8), card("#9c2f26"), 0, 2.15, 0));
   const cableSpot = put(cable, 0, -141, roadY(-141));
-  ticks.push((_, carN) => { cableSpot.position.x = -22 + Math.min(1, Math.max(0, (carN + 200) / 90)) * 76; });
+  ticks.push((_, carN) => { cableSpot.position.x = 8 + Math.min(1, Math.max(0, (carN + 158) / 60)) * 40; });
 
   // The driverless car leads the way for a few blocks, then turns off
   const taxi = makeCar("robotaxi");
   group.add(taxi.group);
   ticks.push((t, carN) => {
     const s = carN + 7.5;
-    taxi.group.visible = s > -200 && s < -128;
+    taxi.group.visible = s > -200 && s < -92;
     if (!taxi.group.visible) return;
-    const turn = Math.max(0, s + 160);
-    const n = Math.min(s, -160);
+    const turn = Math.max(0, s + 122);
+    const n = Math.min(s, -122);
     taxi.group.position.set(turn * 1.3, roadY(n) + 0.06, -n);
     taxi.group.rotation.set(turn ? 0 : Math.atan2(roadY(n + 0.8) - roadY(n - 0.8), 1.6), turn ? -Math.PI / 2 * Math.min(1, turn / 2) : 0, 0, "YXZ");
     taxi.update(t, s);

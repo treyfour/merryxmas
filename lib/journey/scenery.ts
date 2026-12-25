@@ -46,14 +46,12 @@ function forest(add: (o: THREE.Object3D) => void) {
     plant(r < 0.55 ? "bush" : r < 0.75 ? "cypress" : "fir", x, n, r < 0.55 ? 1 : 1.05, 3);
   }
   // The Presidio: tall cypress and pine crowding over the road
-  for (let i = 0; i < 620; i++) {
+  for (let i = 0; i < 330; i++) {
     const n = -89 + rnd() * 56;
     const r = rnd();
     const x = roadX(n) + (rnd() < 0.5 ? -1 : 1) * (3.4 + Math.pow(rnd(), 1.5) * 34);
-    plant(r < 0.42 ? "cypress" : r < 0.8 ? "fir" : "bush", x, n, r < 0.42 ? 1.9 : r < 0.8 ? 1.75 : 1.2, 3.2);
+    plant(r < 0.42 ? "cypress" : r < 0.8 ? "fir" : "bush", x, n, r < 0.42 ? 1.35 : r < 0.8 ? 1.3 : 1.1, 3.2);
   }
-  // Dark woods along the far side of Tomales Bay
-  for (let i = 0; i < 420; i++) plant("fir", -20 - rnd() * 30, 62 + rnd() * 70, 0.9);
   // Conifers on the inland ridges
   for (let i = 0; i < 900; i++) {
     const n = 20 + rnd() * 450;
@@ -335,6 +333,27 @@ export function makeScenery(displayFont: string) {
     makeCottage(group, put, ticks, Math.floor(landHeight(COTTAGE.x, COTTAGE.n) / 0.8) * 0.8);
     // Path lights from the road to the door
     for (let i = 0; i < 7; i++) put(solid(new THREE.SphereGeometry(0.12, 8, 6), lamps.bulb), -5.4 + i * 1.05, 432.6 - i * 0.25, landHeight(-5.4 + i * 1.05, 432.6) + 0.2);
+  }
+
+  // Lettering laid flat on the water, like a printed map
+  {
+    const label = (text: string, size: number, x: number, n: number, ry: number, from: number, to: number) => {
+      const w = text.length * size * 0.72;
+      const map = art(w, size * 1.5, (p) => p.text("#f6ecd6", text, 0, size * 0.75, size, displayFont, 0), { res: 26, rim: 0 });
+      const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, size * 1.5).rotateX(-Math.PI / 2), mat);
+      m.position.set(x, 0.14, -n);
+      m.rotation.y = ry;
+      m.renderOrder = 2;
+      group.add(m);
+      ticks.push((_, carN) => {
+        mat.opacity = 0.9 * smooth(from, from + 16, carN) * (1 - smooth(to - 14, to, carN));
+        m.visible = mat.opacity > 0.01;
+      });
+    };
+    label("Pacific Ocean", 6, -44, -36, 0, -136, -30);
+    label("San Francisco Bay", 4, 45, -42, 0, -136, -30);
+    label("Pacific Ocean", 34, -178, 170, Math.PI / 2, 408, 20000);
   }
 
   // River bridges

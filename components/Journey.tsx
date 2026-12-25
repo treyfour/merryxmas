@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Engine, Frame } from "@/lib/journey/engine";
-import { LAST_BOOK_STOP, STOPS } from "@/lib/journey/stops";
+import { LAST_BOOK_STOP, MAP_STOP, STOPS } from "@/lib/journey/stops";
 
 type View = { stop: number; moving: boolean; target: number; map: boolean; passing: string };
 
-/** Stops that have a place on the map: not the cover, not the last page. */
-const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, -1);
+/** Stops that have a place on the map: not the cover, the zoom out or the last page. */
+const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, MAP_STOP);
 /** Label offsets on the map, so neighbours never cover each other. Negative is below, or to the left. */
 const STEM = [42, 86, 42, 86, 42, 42];
 const SIDE = [34, 34, 34, 34, 34, 34];
@@ -26,7 +26,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
 
   const onFrame = useCallback((f: Frame) => {
     suv.current?.style.setProperty("--at", `${(f.p / (STOPS.length - 1)) * 100}%`);
-    if (f.map > 0.5) {
+    if (f.pinned) {
       PLACES.forEach(({ i }, k) => {
         const el = pins.current[k];
         if (el) el.style.transform = `translate(${f.pins[i].x.toFixed(1)}px, ${f.pins[i].y.toFixed(1)}px)`;
@@ -159,6 +159,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
 
   const here = STOPS[view.stop];
   const last = view.stop === STOPS.length - 1;
+  const wide = view.stop === MAP_STOP && !view.moving;
   const forward = view.target >= view.stop;
   const prompt = view.map
     ? "Back to the story"
@@ -188,8 +189,8 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
       <p className="passing" data-shown={view.passing !== "" && !view.map} aria-hidden="true">{view.passing || lastPassed}</p>
       <p className="sr" aria-live="polite">{view.moving ? "" : `${here.name}. ${here.line}`}</p>
 
-      <div className="pins" data-shown={view.map}>
-        {PLACES.map(({ id, name, i }, k) => (
+      <div className="pins" data-shown={view.map || wide}>
+        {PLACES.map(({ id, name, pin, i }, k) => (
           <button
             key={id}
             ref={(el) => { pins.current[k] = el; }}
@@ -201,14 +202,14 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
             onClick={() => engine.current?.goTo(i)}
           >
             <i aria-hidden="true" />
-            <b>{name}</b>
+            <b>{pin ?? name}</b>
           </button>
         ))}
       </div>
 
       {state === "ready" && (
         <div className="dock">
-          {!looked && !view.moving && !view.map && view.stop > LAST_BOOK_STOP && !last && <p className="hint">Drag to look around</p>}
+          {!looked && !view.moving && !view.map && view.stop > LAST_BOOK_STOP && !last && !wide && <p className="hint">Drag to look around</p>}
           <button className="ticket" data-moving={view.moving && !view.map} onClick={onward}>
             {prompt}
             <svg width="26" height="18" viewBox="0 0 26 18" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

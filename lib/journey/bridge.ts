@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { C, card, solid, standee } from "./paper";
+import { C, card, smooth, solid, standee } from "./paper";
 import { roadY, unfolded } from "./coast";
 import { gull, sun, swell, tower } from "./drawings";
 import type { Put, Tick } from "./scenery";
@@ -104,7 +104,8 @@ export function makeBridge(group: THREE.Group, put: Put, ticks: Tick[]) {
 
   ticks.push((t, carN) => {
     const show = carN > -62 && carN < 26;
-    const k = Math.max(0, unfolded(-6)) * Math.min(1, Math.max(0, (26 - carN) / 16));
+    // Saved for the side-on view: from behind they would look like cut-outs
+    const k = Math.max(0, unfolded(-6)) * smooth(-28, -15, carN) * Math.min(1, Math.max(0, (26 - carN) / 16));
     for (const { o, move } of layers) {
       o.visible = show && k > 0.01;
       if (o.visible) move(t, k);

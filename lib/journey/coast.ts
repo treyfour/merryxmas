@@ -33,33 +33,30 @@ function track(keys: Key[]) {
 
 /** Highway 1. x and height of the road at each point north. */
 export const roadX = track([
-  [-215, 0], [-131, 0],
-  // The crooked street
-  [-127.5, 2.1], [-124, -2.1], [-120.5, 2.1], [-117, -2.1], [-113.5, 2.1], [-110, 0],
-  [-100, 0], [-88, -1], [-76, -5], [-64, -4], [-50, 1], [-38, 1], [-28, 0], [6, 0], [20, 5], [34, 9], [48, 6], [62, 9], [78, 9.5], [92, 11.5], [106, 11], [122, 11],
+  [-215, 0], [-96, 0], [-84, -1.5], [-66, -4], [-48, -1], [-38, 0], [-28, 0], [6, 0], [20, 5], [34, 9], [48, 6], [62, 9], [78, 9.5], [92, 11.5], [106, 11], [122, 11],
   [138, 8], [152, 12], [166, 11], [180, 8], [196, 4], [210, 8], [222, 9], [234, 4], [246, 1.5], [258, 2], [270, 0], [282, 5],
   [294, 14], [306, 21], [316, 17], [326, 24], [336, 20], [346, 26], [356, 19], [368, 8], [380, 4], [394, 6], [408, 9], [420, 7], [432, 2], [446, -2], [470, 3], [500, 0],
 ]);
 export const roadY = track([
-  [-215, 3], [-202, 3], [-184, 8.4], [-169, 4.6], [-150, 10], [-131, 10.4], [-108, 4], [-94, 5.4], [-78, 7.4], [-60, 6.2], [-42, 5.2], [-28, 4.6], [4, 4.6], [20, 5.2], [40, 6.5], [58, 4], [78, 1.7], [106, 1.7], [125, 3.4], [145, 4],
-  [160, 2], [176, 2], [195, 4.4], [212, 3.2], [234, 3.8], [246, 8.6], [272, 8.6], [292, 6.4], [310, 5.4], [345, 5.4], [366, 6.6], [392, 6], [406, 4.6], [414, 4.6], [430, 4.6], [500, 5],
+  [-215, 4], [-186, 4], [-162, 5.2], [-142, 8.6], [-124, 6.6], [-104, 5], [-80, 6.6], [-60, 6], [-42, 5.2], [-28, 4.6], [4, 4.6], [20, 5.2], [40, 6.5], [58, 4], [78, 1.7], [106, 1.7], [125, 3.4], [145, 4],
+  [160, 2], [176, 2], [195, 4.4], [212, 3.2], [234, 3.8], [246, 8.6], [272, 8.6], [292, 6.4], [310, 5.4], [345, 5.4], [366, 6.6], [392, 6], [406, 4.6], [414, 4.8], [428, 7.7], [442, 7.9], [500, 6],
 ]);
 export const roadAt = (n: number, out = new THREE.Vector3()) => out.set(roadX(n), roadY(n), -n);
 export const roadHeading = (n: number) => Math.atan2(-(roadX(n + 0.6) - roadX(n - 0.6)), 1.2);
 
 const shore = track([
-  [-70, -16], [0, -12], [16, -9], [32, -7], [48, -12], [62, -34], [80, -40], [100, -36], [118, -30], [130, -10], [142, -5], [156, -4], [184, -5],
+  [-70, -16], [0, -12], [16, -9], [32, -7], [48, -7], [62, -3], [78, 0.5], [104, 0.5], [118, -1], [130, -4], [142, -5], [156, -4], [184, -5],
   [200, -8], [212, -4], [224, -3], [236, -4], [245, -3.5], [250, -6], [256, -13], [262, -12], [272, -8], [284, -6], [300, -4], [320, -5], [345, -3], [362, -5], [376, -8], [390, -4],
   [404, -2], [414, -10], [422, -26], [436, -34], [450, -28], [460, -12], [476, -8], [500, -8],
 ]);
 const cliff = track([
-  [-70, 1.6], [-20, 1.6], [6, 5], [40, 5], [60, 2.4], [80, 1.3], [110, 1.3], [130, 3.2], [150, 2], [175, 1.6], [195, 4.2], [212, 2], [230, 2.2], [241, 8.2], [274, 8.2], [292, 6], [320, 4.6], [350, 4.8], [370, 6.6], [395, 5.4], [410, 3.6], [420, 4.45], [450, 4.45], [500, 4.5],
+  [-70, 1.6], [-20, 1.6], [6, 5], [40, 5], [60, 2.4], [80, 1.3], [110, 1.3], [130, 3.2], [150, 2], [175, 1.6], [195, 4.2], [212, 2], [230, 2.2], [241, 8.2], [274, 8.2], [292, 6], [320, 4.6], [350, 4.8], [370, 6.6], [395, 5.4], [410, 4], [420, 7.65], [452, 7.65], [500, 5],
 ]);
 const hillHeight = track([
   [-70, 3], [-20, 4], [10, 13], [50, 10], [90, 7], [130, 8], [170, 5], [200, 8], [230, 12], [260, 14], [300, 13], [340, 13], [380, 9], [430, 7], [500, 7],
 ]);
 /** Cross streets in the city. */
-export const CROSSINGS = [-196, -177, -160, -141, -100];
+export const CROSSINGS = [-196, -177, -160, -141, -122, -103];
 
 const riverN = (x: number) => 222 + 5 * Math.sin(x * 0.07) + x * 0.06;
 const bigRiverN = (x: number) => 409 + 4 * Math.sin(x * 0.06);
@@ -88,16 +85,11 @@ const fbm = (x: number, y: number) => noise(x, y) * 0.6 + noise(x * 2.1 + 7, y *
 function inland(x: number, n: number) {
   const ripple = (noise(x * 0.35, n * 0.35) - 0.5) * 2.4;
   const marin = Math.min(x - shore(n), (n - 3) * 0.9) + ripple * smooth(4, 14, Math.abs(x - roadX(n)) + (n > 8 ? 10 : 0));
-  const wide = smooth(-25, -95, n) * 34;
+  const wide = smooth(-25, -95, n) * 20;
   const city = Math.min(x + 18 + wide, -25 - n, 26 + wide - x) + ripple * 0.6;
   let d = Math.max(marin, city);
   // San Francisco Bay, east of the Marin hills
   if (n < 48) d = Math.min(d, n > -14 ? 14 + Math.max(0, n - 8) * 1.4 - x : d);
-  // Tomales Bay: a long thin slot behind the Point Reyes peninsula
-  if (n > 55 && n < 140) {
-    const c = -9 + (n - 95) * 0.06;
-    d = Math.min(d, Math.abs(x - c) - 9.5 * smooth(56, 76, n) + ripple * 0.5);
-  }
   // Bodega harbour and its headland
   if (n > 146 && n < 194) {
     d = Math.max(d, 9 - Math.hypot(x + 21, (n - 178) * 1.1) + ripple * 0.5);
@@ -126,7 +118,6 @@ export function landHeight(x: number, n: number) {
     const east = smooth(8, 40, x - roadX(n));
     const wild = smooth(3, 16, d);
     h += hillHeight(n) * wild * (east * (0.25 + 0.95 * fbm(x * 0.045, n * 0.04)) + 0.1 * smooth(4, 12, Math.abs(x - roadX(n))) * (x > roadX(n) ? 1 : 0.15) * noise(x * 0.12, n * 0.12));
-    if (n > 60 && n < 130 && x < -15) h += 11 * smooth(1, 16, d) * fbm(x * 0.09, n * 0.07);
     const off = Math.abs(x - roadX(n));
     h = lerp(roadY(n) - 0.3, h, smooth(1.5, 6.5, off));
   }
@@ -422,3 +413,28 @@ export function makeRoad(from: number, to: number, fold = true) {
   return g;
 }
 
+/** The way we came, drawn over the map like a marker pen. */
+export function makeRoute(from: number, to: number) {
+  const pos: number[] = [];
+  const S = 1.5;
+  for (let n = from; n < to; n += S) {
+    const edge = (m: number, off: number) => {
+      const h = roadHeading(m);
+      return [roadX(m) + Math.cos(h) * off, roadY(m) + 0.4, -m - Math.sin(h) * off];
+    };
+    const a = edge(n, -2.4), b = edge(n, 2.4), c = edge(n + S, -2.4), d = edge(n + S, 2.4);
+    pos.push(...a, ...b, ...c, ...b, ...d, ...c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: "#e2401c", depthTest: false, transparent: true, fog: false, side: THREE.DoubleSide }));
+  mesh.renderOrder = 5;
+  mesh.frustumCulled = false;
+  /** Draw it as far as `n`, at strength `k`. */
+  const update = (n: number, k: number) => {
+    mesh.visible = k > 0.01;
+    (mesh.material as THREE.MeshBasicMaterial).opacity = k;
+    geo.setDrawRange(0, Math.max(0, Math.floor((n - from) / S)) * 6);
+  };
+  return { mesh, update };
+}
