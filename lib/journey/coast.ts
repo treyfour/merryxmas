@@ -475,3 +475,33 @@ export function makeRoute(from: number, to: number, dotted = false) {
   };
   return { mesh, update };
 }
+
+/** The road home on the map: inland from Mendocino, down the valley, over the bridge, out to the beach. */
+const HOME = new THREE.CatmullRomCurve3(([[-4, 471], [10, 447], [34, 424], [66, 376], [90, 322], [94, 280], [92, 246], [84, 196], [68, 146], [40, 80], [9, 30], [0, -12], [-2, -62], [-24, -98], [-44, -126], [-47, -150]] as const).map(([x, n]) => new THREE.Vector3(x, 6, -n)), false, "centripetal");
+/** How far along it Healdsburg and the bridge are. */
+export const HOME_AT = { healdsburg: 0.36, bridge: 0.77 };
+export function makeWayHome() {
+  const N = 260;
+  const pos: number[] = [];
+  const edge = (i: number, off: number) => {
+    const at = HOME.getPointAt(i / N);
+    const to = HOME.getTangentAt(i / N);
+    return [at.x - to.z * off, at.y, at.z + to.x * off];
+  };
+  for (let i = 0; i < N; i++) {
+    const a = edge(i, -4.2), b = edge(i, 4.2), c = edge(i + 1, -4.2), d = edge(i + 1, 4.2);
+    pos.push(...a, ...b, ...c, ...b, ...d, ...c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  const mat = new THREE.MeshBasicMaterial({ color: "#ffcf3f", depthTest: false, transparent: true, fog: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 4;
+  mesh.frustumCulled = false;
+  const update = (k: number, strength: number) => {
+    mesh.visible = strength > 0.01 && k > 0;
+    mat.opacity = strength;
+    geo.setDrawRange(0, Math.floor(k * N) * 6);
+  };
+  return { mesh, update };
+}

@@ -4,7 +4,7 @@ import type { DOG, Look } from "./people";
 type Pt = [number, number];
 
 /** One traveller, about 1.7 units tall at height 1. `wind` blows hair and hood. */
-export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { wind?: number; wave?: boolean } = {}) {
+export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { wind?: number; wave?: boolean; sit?: boolean } = {}) {
   const w = o.wind ?? 0;
   const h = look.height * s;
   const X = (v: number) => x + v * s;
@@ -21,11 +21,18 @@ export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { win
       [X(0.05 + w * 0.36), Y(1.14), 0.1 * s],
     ], undefined, 0.02);
   }
-  // Legs and shoes
-  p.rect(look.trousers, X(-0.17), Y(0.04), 0.14 * s, 0.55 * h, 0.02);
-  p.rect(look.trousers, X(0.03), Y(0.04), 0.14 * s, 0.55 * h, 0.02);
-  p.rect(C.ink, X(-0.21), Y(0), 0.2 * s, 0.08 * h, 0.02, 0.03 * s);
-  p.rect(C.ink, X(0.02), Y(0), 0.2 * s, 0.08 * h, 0.02, 0.03 * s);
+  // Legs and shoes. Sitting, the knees come forward to the right
+  if (o.sit) {
+    for (const d of [0, 0.1]) {
+      p.line(look.trousers, [[X(0), Y(0.5)], [X(0.46 + d), Y(0.5)], [X(0.5 + d * 1.6), Y(0.1)]], 0.16 * s, 0.02);
+      p.rect(C.ink, X(0.42 + d * 1.6), Y(0), 0.24 * s, 0.09 * h, 0.02, 0.03 * s);
+    }
+  } else {
+    p.rect(look.trousers, X(-0.17), Y(0.04), 0.14 * s, 0.55 * h, 0.02);
+    p.rect(look.trousers, X(0.03), Y(0.04), 0.14 * s, 0.55 * h, 0.02);
+    p.rect(C.ink, X(-0.21), Y(0), 0.2 * s, 0.08 * h, 0.02, 0.03 * s);
+    p.rect(C.ink, X(0.02), Y(0), 0.2 * s, 0.08 * h, 0.02, 0.03 * s);
+  }
   // Arms
   const arm = (pts: Pt[]) => {
     p.line(look.jacket, pts, 0.14 * s, 0.02);
@@ -52,6 +59,13 @@ export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { win
   } else {
     p.disc(C.ink, X(-0.07), Y(1.35), 0.024 * s, undefined, 0);
     p.disc(C.ink, X(0.07), Y(1.35), 0.024 * s, undefined, 0);
+  }
+  if (look.glasses) {
+    for (const d of [-1, 1]) {
+      const [gx, gy, r] = [X(d * 0.085), Y(1.35), 0.062 * s];
+      p.line(look.glasses, Array.from({ length: 13 }, (_, i) => [gx + Math.cos(i * 0.5236) * r, gy + Math.sin(i * 0.5236) * r] as Pt), 0.02 * s, 0);
+    }
+    p.line(look.glasses, [[X(-0.03), Y(1.36)], [X(0.03), Y(1.36)]], 0.02 * s, 0);
   }
   p.disc("rgba(230,90,70,.32)", X(-0.125), Y(1.265), 0.036 * s, undefined, 0);
   p.disc("rgba(230,90,70,.32)", X(0.125), Y(1.265), 0.036 * s, undefined, 0);

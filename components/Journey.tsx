@@ -180,7 +180,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
       <canvas ref={canvas} aria-label="A pop-up card that opens into a drive up the California coast" />
 
       <div className="slip" data-shown={state === "ready" && (view.map || (!view.moving && view.stop > 0))}>
-        <h1>{view.map ? "Our whole drive" : here.name}</h1>
+        <h1>{view.map ? "Our whole trip" : here.name}</h1>
         <p>{view.map ? "Pick a place to jump there." : here.line}</p>
       </div>
       <p className="passing" data-shown={view.passing !== "" && !view.map} aria-hidden="true">{view.passing || lastPassed}</p>
@@ -193,6 +193,8 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
             ref={(el) => { pins.current[k] = el; }}
             className="pin"
             data-south={i <= stopAt("tomales-bay")}
+            data-left={["jenner", "ocean-beach"].includes(id)}
+            data-inland={id === "little-saint"}
             aria-current={i === view.stop || undefined}
             onClick={() => engine.current?.goTo(i)}
           >

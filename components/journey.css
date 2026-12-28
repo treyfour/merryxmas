@@ -301,6 +301,19 @@
   background: var(--orange);
   color: #fff;
 }
+/* These two have the way home on their right */
+.pin[data-left="true"] i {
+  left: auto;
+  right: 0;
+}
+.pin[data-left="true"] i::after {
+  left: auto;
+  right: -6px;
+}
+.pin[data-left="true"] b {
+  left: auto;
+  right: 34px;
+}
 /* On a phone the southern half of the coast is close to the right edge */
 @media (max-aspect-ratio: 1/1) {
   .pin[data-south="true"] i {
@@ -314,6 +327,14 @@
   .pin[data-south="true"] b {
     left: auto;
     right: 34px;
+  }
+  /* No room to the right of this one, so its label sits above */
+  .pin[data-inland="true"] i {
+    width: 0;
+  }
+  .pin[data-inland="true"] b {
+    left: -44px;
+    bottom: 14px;
   }
 }
 .onward b {

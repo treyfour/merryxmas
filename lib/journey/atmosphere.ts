@@ -33,10 +33,9 @@ const AIR: Air[] = [
   { p: 5, disc: 292, top: "#7e9aa8", mid: "#afc1c4", low: "#e3e2d6", sun: "#e8eef0", bearing: 215, height: 48, light: 1.35, ambient: 2.0, ground: "#74898c", rain: 0.8, storm: 0.15, night: 0 },
   // Big surf under a bright break in the clouds
   { p: 6, disc: 292, top: "#6b8593", mid: "#a3b6bc", low: "#f3dfbd", sun: "#fff0d6", bearing: 200, height: 38, light: 1.9, ambient: 1.75, ground: "#7a8f8c", rain: 0.3, storm: 1, night: 0 },
-  // Green light under the redwoods
-  { p: 6.25, disc: 292, top: "#6d9a84", mid: "#a9c89c", low: "#fae7a4", sun: "#ffe19a", bearing: 165, height: 50, light: 2.6, ambient: 2.6, ground: "#9aa36c", rain: 0, storm: 0.3, night: 0 },
-  { p: 6.46, disc: 300, top: "#7f9a80", mid: "#d0c890", low: "#ffd98a", sun: "#ffd58a", bearing: 215, height: 36, light: 2.6, ambient: 2.3, ground: "#a08f60", rain: 0, storm: 0.3, night: 0 },
-  // Out of the trees into sunset over the water, then dusk, then stars
+  // The rain clears
+  { p: 6.4, disc: 300, top: "#6fa5bd", mid: "#c9d3c4", low: "#ffdf9c", sun: "#ffe0a4", bearing: 240, height: 30, light: 2.4, ambient: 1.7, ground: "#8f9a78", rain: 0, storm: 0.3, night: 0 },
+  // Sunset over the water, then dusk, then stars
   { p: 6.62, disc: 330, top: "#4c5596", mid: "#e5806c", low: "#ffbf66", sun: "#ffae62", bearing: 296, height: 9, light: 2.8, ambient: 1.6, ground: "#7d6078", rain: 0, storm: 0.45, night: 0.05 },
   { p: 6.7, disc: 330, top: "#3f468c", mid: "#d0657a", low: "#ff9d66", sun: "#ff9a62", bearing: 292, height: 5, light: 2.4, ambient: 1.5, ground: "#6b5480", rain: 0, storm: 0.4, night: 0.25 },
   { p: 6.8, disc: 318, top: "#232c68", mid: "#5c4a90", low: "#c0708c", sun: "#c79ac8", bearing: 255, height: 24, light: 1.5, ambient: 1.25, ground: "#4d4573", rain: 0, storm: 0.3, night: 0.7 },
@@ -49,8 +48,25 @@ const AIR: Air[] = [
   { p: 9, disc: 250, top: "#4596cb", mid: "#a3d2e6", low: "#f5ecd4", sun: "#fff3dc", bearing: 168, height: 44, light: 2.5, ambient: 1.6, ground: "#8a9a80", rain: 0, storm: 0.5, night: 0 },
   { p: 10, disc: 318, top: "#4a93c4", mid: "#abd3e0", low: "#fdebc2", sun: "#ffeccb", bearing: 226, height: 38, light: 2.5, ambient: 1.6, ground: "#8a9a80", rain: 0, storm: 1, night: 0 },
   { p: 11, disc: 300, top: "#5e9cc6", mid: "#b6d6dd", low: "#fbe7c2", sun: "#ffe9c2", bearing: 235, height: 36, light: 2.4, ambient: 1.65, ground: "#8a9a80", rain: 0, storm: 0.1, night: 0 },
-  { p: 11.5, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff0d2", bearing: 160, height: 42, light: 2.3, ambient: 1.7, ground: "#6d9a90", rain: 0, storm: 1, night: 0 },
-  { p: 12, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff1dc", bearing: 140, height: 44, light: 2.2, ambient: 1.75, ground: "#6d9a90", rain: 0, storm: 0.3, night: 0 },
+  // Green light under the redwoods
+  { p: 11.1, disc: 110, top: "#6d9a84", mid: "#a9c89c", low: "#fae7a4", sun: "#ffe19a", bearing: 165, height: 50, light: 2.6, ambient: 2.6, ground: "#9aa36c", rain: 0, storm: 0, night: 0 },
+  { p: 11.52, disc: 110, top: "#7fa890", mid: "#c4cf9a", low: "#ffe7a0", sun: "#ffe0a0", bearing: 200, height: 42, light: 2.6, ambient: 2.3, ground: "#a0a066", rain: 0, storm: 0, night: 0 },
+  // Out among the vines, then lunch with the sun coming in at the front
+  { p: 11.64, disc: 110, top: "#5fa6c8", mid: "#b4d8dc", low: "#fdebc0", sun: "#fff0cc", bearing: 215, height: 40, light: 2.5, ambient: 1.7, ground: "#9aa36c", rain: 0, storm: 0, night: 0 },
+  { p: 12, disc: 110, top: "#6bb0cc", mid: "#bfdcdb", low: "#fdebc6", sun: "#fff0d0", bearing: 245, height: 36, light: 2.3, ambient: 1.9, ground: "#b0a080", rain: 0, storm: 0, night: 0 },
+  // Over the bridge and into the park
+  { p: 12.2, disc: 110, top: "#5e9cc6", mid: "#b6d6dd", low: "#fbe7c2", sun: "#ffedcc", bearing: 250, height: 38, light: 2.4, ambient: 1.65, ground: "#8a9a80", rain: 0, storm: 0, night: 0 },
+  { p: 12.62, disc: 110, top: "#5aa3cc", mid: "#b3d9e2", low: "#fbeecb", sun: "#fff2d6", bearing: 115, height: 42, light: 2.4, ambient: 1.75, ground: "#8a9a70", rain: 0, storm: 0, night: 0 },
+  { p: 13, disc: 110, top: "#5aa3cc", mid: "#b3d9e2", low: "#fbeecb", sun: "#fff2d6", bearing: 115, height: 42, light: 2.4, ambient: 1.75, ground: "#8a9a70", rain: 0, storm: 0, night: 0 },
+  { p: 13.8, disc: 318, top: "#4d93c8", mid: "#a9d0e4", low: "#f5e9d0", sun: "#fff0d2", bearing: 130, height: 38, light: 2.4, ambient: 1.7, ground: "#a89a78", rain: 0, storm: 0, night: 0 },
+  { p: 14, disc: 318, top: "#4d93c8", mid: "#a9d0e4", low: "#f7e6c6", sun: "#ffeccb", bearing: 135, height: 34, light: 2.4, ambient: 1.7, ground: "#a89a78", rain: 0, storm: 0, night: 0 },
+  // Night downtown, with the hotel lit up
+  { p: 14.25, disc: 318, top: "#6a7fb0", mid: "#e8a98c", low: "#ffd08a", sun: "#ffd0a0", bearing: 130, height: 26, light: 2.0, ambient: 1.6, ground: "#8a7a70", rain: 0, storm: 0, night: 0.1 },
+  { p: 14.45, disc: 130, top: "#141b4a", mid: "#2c3670", low: "#5a5290", sun: "#ffe6c4", bearing: 172, height: 17, light: 2.3, ambient: 1.9, ground: "#6a5a64", rain: 0, storm: 0, night: 1 },
+  { p: 16.05, disc: 130, top: "#141b4a", mid: "#2c3670", low: "#5a5290", sun: "#ffe6c4", bearing: 172, height: 17, light: 2.3, ambient: 1.9, ground: "#6a5a64", rain: 0, storm: 0, night: 1 },
+  // A clear morning to look back from
+  { p: 16.14, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff1dc", bearing: 150, height: 40, light: 2.3, ambient: 1.75, ground: "#6d9a90", rain: 0, storm: 0.3, night: 0 },
+  { p: 17, disc: 110, top: "#74b3c0", mid: "#c3dcd4", low: "#fde4b8", sun: "#fff1dc", bearing: 140, height: 44, light: 2.2, ambient: 1.75, ground: "#6d9a90", rain: 0, storm: 0.3, night: 0 },
 ];
 
 export function airAt(p: number) {

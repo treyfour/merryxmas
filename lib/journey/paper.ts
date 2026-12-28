@@ -146,10 +146,11 @@ export class Pen {
     if (base !== undefined) {
       const first = puffs[0];
       const last = puffs[puffs.length - 1];
+      // Wound the same way as the discs, so overlaps fill instead of cutting holes
       c.moveTo(first[0], first[1]);
-      c.lineTo(last[0], last[1]);
-      c.lineTo(last[0], base);
       c.lineTo(first[0], base);
+      c.lineTo(last[0], base);
+      c.lineTo(last[0], last[1]);
       c.closePath();
     }
     this.paint(color, lift);

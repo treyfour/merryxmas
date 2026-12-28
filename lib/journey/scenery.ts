@@ -46,7 +46,6 @@ function forest(add: (o: THREE.Object3D) => void) {
   for (let i = 0; i < 1500; i++) {
     const n = 4 + rnd() * 519;
     const x = roadX(n) + (rnd() - 0.45) * 90;
-    if (n > 288 && n < 372) continue;
     const r = rnd();
     plant(r < 0.55 ? "bush" : r < 0.75 ? "cypress" : "fir", x, n, r < 0.55 ? 1 : 1.05, 3);
   }
@@ -63,16 +62,6 @@ function forest(add: (o: THREE.Object3D) => void) {
   for (let i = 0; i < 900; i++) {
     const n = 20 + rnd() * 495;
     plant("fir", roadX(n) + 16 + rnd() * 48, n, 1.35);
-  }
-  // The redwoods crowd right up to the road
-  for (let i = 0; i < 300; i++) {
-    const n = 290 + rnd() * 64;
-    const side = rnd() < 0.5 ? -1 : 1;
-    plant("redwood", roadX(n) + side * (5 + Math.pow(rnd(), 1.4) * 34), n, 0.92, 4.6);
-  }
-  for (let i = 0; i < 700; i++) {
-    const n = 290 + rnd() * 76;
-    plant("fern", roadX(n) + (rnd() - 0.5) * 26, n, 1.1, 2.1);
   }
   // Tall pines behind the cabin and out along its bluff
   for (let i = 0; i < 90; i++) {
@@ -104,7 +93,7 @@ function forest(add: (o: THREE.Object3D) => void) {
 /** Keep trees out of these: x, n, radius. */
 const CLEARINGS: [number, number, number][] = [[-6, 254, 10], [5, 100, 13], [18, 92, 13], [10, 84, 7], [0, 166, 10], [COTTAGE.x, COTTAGE.n, 5.4], [-4, 404, 7], [-15, 397, 8.5], [-30, 480, 11], [-12, 478, 7.5], [-4, 471, 8], [-20, 473, 5], [-3, 455, 16], [9, 455, 5]];
 
-function house(w: number, h: number, d: number, wall: string, roof: string) {
+export function house(w: number, h: number, d: number, wall: string, roof: string) {
   const g = new THREE.Group();
   g.add(solid(new THREE.BoxGeometry(w, h, d), card(wall), 0, h / 2, 0));
   const s = new THREE.Shape([new THREE.Vector2(-w / 2 - 0.12, 0), new THREE.Vector2(w / 2 + 0.12, 0), new THREE.Vector2(0, w * 0.55)]);
@@ -244,77 +233,6 @@ export function makeScenery(displayFont: string) {
     }, { res: 190 });
     const spot = put(us, -8.2, 256.2, undefined, -0.4);
     ticks.push((t) => { spot.rotation.z = Math.sin(t * 2.3) * 0.012; });
-  }
-
-  // --- The redwoods: a tunnel book you drive through
-  {
-    const tones = ["#a5533a", "#8a6245", "#3b7a5c", "#b5603f", "#357055", "#99573d"];
-    tones.forEach((tone, i) => {
-      const n = 292 + i * 3.8;
-      const frame = standee(22, 14, (p) => {
-        const r = seeded(30 + i);
-        p.poly(tone, [[-10.8, 0], [10.8, 0], [10.8, 13.4], [-10.8, 13.4]]);
-        // An arched, slightly ragged opening
-        const cut = (grow: number) => {
-          const pts: [number, number][] = [];
-          for (let k = 0; k <= 26; k++) {
-            const a = Math.PI * (k / 26);
-            const j = 1 + Math.sin(k * 2.3 + i) * 0.045 + (r() - 0.5) * 0.03;
-            pts.push([Math.cos(a) * (5.4 + grow) * j, Math.max(-0.3, Math.sin(a) * (9.2 + grow) * j)]);
-          }
-          return pts;
-        };
-        const edge = cut(0);
-        p.poly("rgba(255,214,140,.2)", edge.map(([x, y]) => [x * 1.13, y * 1.06]), 0);
-        // Bark lines and hanging boughs
-        for (let k = 0; k < 24; k++) {
-          const x = (k % 2 ? 1 : -1) * (6 + r() * 4.2);
-          p.line("rgba(0,0,0,.16)", [[x, 0.4 + r() * 2], [x + (r() - 0.5) * 0.5, 7 + r() * 5]], 0.1, 0);
-        }
-        for (let k = 0; k < 8; k++) {
-          const x = -5 + k * 1.45;
-          p.poly(k % 2 ? "#3b7a5c" : "#2f6650", [[x - 0.9, 10.2 + Math.sin(k) * 0.6], [x + 0.9, 10.5], [x + 0.1, 8.6 + Math.abs(x) * -0.25]], 0.14);
-        }
-        for (let k = 0; k < 14; k++) {
-          const x = (k % 2 ? 1 : -1) * (5.6 + r() * 3.6);
-          p.poly(k % 3 ? "#5d9657" : "#86ad5a", [[x - 0.3, 0], [x + 0.3, 0], [x - Math.sign(x) * 0.5, 1.1 + r() * 0.7]], 0.08);
-        }
-        if (p.silhouette) {
-          p.c.globalCompositeOperation = "destination-out";
-          p.poly("#000", edge, 0);
-          p.c.globalCompositeOperation = "source-over";
-        }
-      }, { res: 52, rim: 0.09 });
-      put(frame, roadX(n), n, roadY(n) - 0.6, roadHeading(n));
-      // Kept out of the view back at Jenner
-      ticks.push((_, carN) => { frame.visible = carN > 262 && carN < 1000; });
-    });
-    // Shafts of light between the trunks
-    const shaft = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      uniforms: { k: { value: 1 } },
-      vertexShader: "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: "varying vec2 v;uniform float k;void main(){float a=smoothstep(0.,.35,v.y)*smoothstep(0.,.02,v.x)*smoothstep(1.,.98,v.x);gl_FragColor=vec4(vec3(1.,.86,.55)*a*.1*k,1.);}",
-    });
-    for (let i = 0; i < 9; i++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1 + (i % 3) * 0.7, 20), shaft);
-      const n = 324 + i * 3.6;
-      m.position.set(roadX(n) + Math.sin(i * 2.1) * 7, roadY(n) + 8, -n);
-      m.rotation.set(0, 0.3, 0.5);
-      group.add(m);
-      ticks.push((_, carN) => { m.visible = Math.abs(carN - 330) < 34; });
-    }
-    // A banana slug, crossing in its own time
-    const slug = standee(1.7, 0.8, (p) => {
-      p.puffs("#f2c230", [[-0.5, 0.16, 0.13], [-0.25, 0.22, 0.19], [0.05, 0.23, 0.2], [0.35, 0.2, 0.16]], 0.04, 0.03);
-      p.line("#f2c230", [[0.42, 0.28], [0.52, 0.5]], 0.04);
-      p.line("#f2c230", [[0.36, 0.3], [0.38, 0.52]], 0.04);
-      p.disc(C.ink, 0.52, 0.52, 0.035, undefined, 0);
-      p.disc(C.ink, 0.38, 0.54, 0.035, undefined, 0);
-      p.line("#c9951f", [[-0.4, 0.16], [0.3, 0.17]], 0.03, 0);
-    });
-    const slugSpot = put(slug, roadX(335.5) - 1.9, 335.5, roadY(335) + 0.08, 0.15);
-    ticks.push((t) => { slugSpot.scale.x = 1 + Math.sin(t * 1.6) * 0.07; });
   }
 
   // --- The village of Mendocino
