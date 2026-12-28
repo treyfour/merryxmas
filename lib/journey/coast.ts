@@ -35,38 +35,53 @@ function track(keys: Key[]) {
 export const roadX = track([
   [-215, 0], [-98, 0], [-86, -2], [-72, -10], [-58, -13], [-46, -7], [-36, -1], [-28, 0], [6, 0], [20, 5], [34, 9], [48, 6], [62, 9], [78, 9.5], [92, 11.5], [106, 11], [122, 11],
   [138, 8], [152, 12], [166, 11], [180, 8], [196, 4], [210, 8], [222, 9], [234, 4], [246, 1.5], [258, 2], [270, 0], [282, 5],
-  [294, 14], [306, 21], [316, 17], [326, 24], [336, 20], [346, 26], [356, 19], [368, 8], [380, 4], [394, 6], [408, 9], [420, 7], [432, 2], [446, -2], [470, 3], [500, 0],
+  [294, 14], [306, 21], [316, 17], [326, 24], [336, 20], [346, 26], [356, 19], [368, 8], [380, 4], [394, 5], [410, 4], [424, 6], [436, 8], [448, 9], [460, 7], [472, 2], [486, -2], [510, 3], [540, 0],
 ]);
 export const roadY = track([
   [-215, 6], [-196, 6.4], [-180, 10], [-166, 14.6], [-154, 18.4], [-148, 18.8], [-141, 16.6], [-126, 9.4], [-115, 4], [-107, 2.7], [-90, 2.6], [-76, 4.4], [-60, 6], [-44, 5.4], [-28, 4.6], [4, 4.6], [20, 5.2], [40, 6.5], [58, 4], [78, 1.7], [106, 1.7], [125, 3.4], [145, 4],
-  [160, 2], [176, 2], [195, 4.4], [212, 3.2], [234, 3.8], [246, 8.6], [272, 8.6], [292, 6.4], [310, 5.4], [345, 5.4], [366, 6.6], [392, 6], [406, 4.6], [414, 4.8], [428, 7.7], [442, 7.9], [500, 6],
+  [160, 2], [176, 2], [195, 4.4], [212, 3.2], [234, 3.8], [246, 8.6], [272, 8.6], [292, 6.4], [310, 5.4], [345, 5.4], [366, 6.6], [392, 7.4], [412, 7.8], [430, 6.4], [444, 5], [456, 5], [468, 7.7], [482, 7.9], [540, 6],
 ]);
 export const roadAt = (n: number, out = new THREE.Vector3()) => out.set(roadX(n), roadY(n), -n);
 export const roadHeading = (n: number) => Math.atan2(-(roadX(n + 0.6) - roadX(n - 0.6)), 1.2);
 
 const shore = track([
   [-70, -16], [0, -12], [16, -9], [32, -7], [48, -7], [62, -3], [78, 0.5], [104, 0.5], [118, -1], [130, -4], [142, -5], [156, -4], [184, -5],
-  [200, -8], [212, -4], [224, -3], [236, -4], [245, -3.5], [250, -6], [256, -13], [262, -12], [272, -8], [284, -6], [300, -4], [320, -5], [345, -3], [362, -5], [376, -8], [390, -4],
-  [404, -2], [414, -10], [422, -26], [436, -34], [450, -28], [460, -12], [476, -8], [500, -8],
+  [200, -8], [212, -4], [224, -3], [236, -4], [245, -3.5], [250, -6], [256, -13], [262, -12], [272, -8], [284, -6], [300, -4], [320, -5], [345, -3], [362, -5], [376, -8], [386, -10], [393, -19],
+  [402, -25], [414, -26], [426, -18], [436, -8], [446, -5], [454, -10], [462, -26], [476, -34], [490, -28], [500, -12], [516, -8], [540, -8],
 ]);
 const cliff = track([
-  [-70, 1.6], [-20, 1.6], [6, 5], [40, 5], [60, 2.4], [80, 1.3], [110, 1.3], [130, 3.2], [150, 2], [175, 1.6], [195, 4.2], [212, 2], [230, 2.2], [241, 8.2], [274, 8.2], [292, 6], [320, 4.6], [350, 4.8], [370, 6.6], [395, 5.4], [410, 4], [420, 7.65], [452, 7.65], [500, 5],
+  [-70, 1.6], [-20, 1.6], [6, 5], [40, 5], [60, 2.4], [80, 1.3], [110, 1.3], [130, 3.2], [150, 2], [175, 1.6], [195, 4.2], [212, 2], [230, 2.2], [241, 8.2], [274, 8.2], [292, 6], [320, 4.6], [350, 4.8], [370, 6.6], [390, 7.4], [420, 7.65], [436, 5.4], [450, 4], [460, 7.65], [492, 7.65], [540, 5],
 ]);
 const hillHeight = track([
-  [-70, 3], [-20, 4], [10, 13], [50, 10], [90, 7], [130, 8], [170, 5], [200, 8], [230, 12], [260, 14], [300, 13], [340, 13], [380, 9], [430, 7], [500, 7],
+  [-70, 3], [-20, 4], [10, 13], [50, 10], [90, 7], [130, 8], [170, 5], [200, 8], [230, 12], [260, 14], [300, 13], [340, 13], [380, 9], [420, 8], [446, 13], [470, 8], [540, 7],
 ]);
 /** Cross streets in the city. */
 export const CROSSINGS = [-196, -180, -148, -110];
 
 const riverN = (x: number) => 222 + 5 * Math.sin(x * 0.07) + x * 0.06;
-const bigRiverN = (x: number) => 409 + 4 * Math.sin(x * 0.06);
+const bigRiverN = (x: number) => 446 + 2.5 * Math.sin(x * 0.06);
+/** The wet sand at the mouth of Big River. */
+export const BEACH = { x: -3.5, n: 454.5, rx: 15, rn: 5.6 };
 
 /** Offshore rocks: x, n, radius, height. */
 export const ROCKS: [number, number, number, number][] = [
   [-11, 243, 1.9, 2.6], [-23, 252, 1.8, 3.4], [-19, 257.5, 1.8, 4.4], [-27, 261, 3, 5.4], [-19, 268, 2, 2.6], [-31, 247, 2, 2.2], [-14.5, 247.5, 1.2, 1.8],
-  [-24, 240, 1.5, 1.8], [-35, 256, 1.6, 2.6], [-20, 278, 2.4, 3.6], [-15, 366, 1.9, 3], [-20, 374, 2.4, 3.8], [-14, 384, 1.4, 2], [-18, 200, 1.8, 2.8], [-14, 192, 1.2, 1.7],
-  [38, -46, 5.2, 3.4], [44, -48, 3, 2.4], [-38, 424, 2, 3], [-42, 434, 2.6, 4], [-38, 446, 1.6, 2.4], [-18, 26, 2, 3], [-20, 38, 1.5, 2.4],
+  [-24, 240, 1.5, 1.8], [-35, 256, 1.6, 2.6], [-20, 278, 2.4, 3.6], [-18, 200, 1.8, 2.8], [-14, 192, 1.2, 1.7],
+  [38, -46, 5.2, 3.4], [44, -48, 3, 2.4], [-36, 486, 1.8, 2.8], [-44, 492, 2.6, 4], [-18, 26, 2, 3], [-20, 38, 1.5, 2.4],
 ];
+
+/** Rocks modelled on their own that the surf should still break around: x, n, half length, half depth, turn. */
+const REEFS: [number, number, number, number, number][] = [[-31, 377, 12, 4.6, 2.37], [-15.2, 379, 2.7, 2.2, 0], [-40.5, 470, 8.2, 4.6, -0.84], [-52, 463, 2.1, 1.7, 0], [-50, 480, 2.6, 2.1, 0], [-56, 473, 1.6, 1.3, 0]];
+/** Distance out from the nearest of them, as a negative depth. */
+function reef(x: number, n: number) {
+  let d = -24;
+  for (const [rx, rn, a, b, turn] of REEFS) {
+    const c = Math.cos(turn), s = Math.sin(turn);
+    const u = (x - rx) * c - (rn - n) * s, w = (x - rx) * s + (rn - n) * c;
+    d = Math.max(d, Math.min(0, (1 - Math.hypot(u / a, w / b)) * Math.min(a, b) * 1.6));
+  }
+  return d;
+}
 
 function hash(x: number, y: number) {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -98,7 +113,7 @@ function inland(x: number, n: number) {
     d = Math.min(d, Math.hypot(x + 3, (n - 167) * 0.8) - 10.5);
   }
   if (n > 205 && n < 240) d = Math.min(d, Math.abs(n - riverN(x)) - 3 - smooth(4, -8, x) * 2.4);
-  if (n > 396 && n < 422) d = Math.min(d, Math.abs(n - bigRiverN(x)) - 2.6 - smooth(4, -6, x) * 2);
+  if (n > 433 && n < 459) d = Math.min(d, Math.abs(n - bigRiverN(x)) - 3.4 - smooth(4, -6, x) * 1.2);
   return d;
 }
 
@@ -122,6 +137,11 @@ export function landHeight(x: number, n: number) {
     h += hillHeight(n) * wild * (east * (0.25 + 0.95 * fbm(x * 0.045, n * 0.04)) + 0.1 * smooth(4, 12, Math.abs(x - roadX(n))) * (x > roadX(n) ? 1 : 0.15) * noise(x * 0.12, n * 0.12));
     const off = Math.abs(x - roadX(n));
     h = lerp(roadY(n) - 0.3, h, smooth(1.5, 6.5, off));
+  }
+  // Big River: the hill comes down to a flat of sand
+  if (n > 440 && n < 470) {
+    const e = Math.hypot((x - BEACH.x) / BEACH.rx, (n - BEACH.n) / BEACH.rn);
+    h = lerp(0.35, h, smooth(1, 1.45, e));
   }
   for (const [rx, rn, r, rh] of ROCKS) {
     if (Math.abs(n - rn) > 6 || Math.abs(x - rx) > 6) continue;
@@ -174,7 +194,7 @@ export function foldableShadow(mesh: THREE.Mesh, kind: "land" | "standing") {
 const X0 = -76;
 const X1 = 78;
 const N0 = -215;
-const N1 = 490;
+const N1 = 530;
 const STEP = 0.8;
 export const LAND = { X0, X1, N0, N1 };
 
@@ -195,9 +215,10 @@ function sheetColor(level: number, x: number, n: number, out: THREE.Color) {
   if (level === 0) return out.copy(PAL.sand);
   const rock = ROCKS.some(([rx, rn, r]) => Math.hypot(x - rx, n - rn) < r + 1.4);
   if (rock) return out.copy(PAL.dark[level % 2]);
+  if (level < 3 && Math.hypot((x - BEACH.x) / BEACH.rx, (n - BEACH.n) / BEACH.rn) < 1.12) return out.copy(PAL.sand);
   if (n < -86) return out.copy(x < -28 || (n > -106 && x > 1.5) ? PAL.grass[level % 4] : PAL.street[level % 3]);
   if (y < cliff(n) - 1.1) return out.copy(PAL.stone[level % 3]);
-  const wood = smooth(284, 300, n) * (1 - smooth(356, 372, n));
+  const wood = Math.max(smooth(284, 300, n) * (1 - smooth(356, 372, n)), smooth(14, 26, x - roadX(n)) * smooth(424, 436, n));
   const dry = smooth(150, 180, n) * (1 - smooth(270, 290, n)) * 0.45 + smooth(-10, 10, n) * (1 - smooth(50, 80, n)) * 0.3;
   out.copy(PAL.grass[level % 4]).lerp(PAL.gold[level % 3], dry).lerp(PAL.forest[level % 4], wood);
   if (y > 11) out.lerp(PAL.high[level % 2], 0.6 * (1 - wood));
@@ -299,7 +320,7 @@ export function makeLand() {
   }
 
   const bytes = new Uint8Array(w * rows);
-  for (let i = 0; i < grid.length; i++) bytes[i] = clamp((grid[i] + 24) / 25) * 255;
+  for (let i = 0; i < grid.length; i++) bytes[i] = clamp((Math.max(grid[i], reef(X0 + (i % w), N0 + Math.floor(i / w))) + 24) / 25) * 255;
   const depth = new THREE.DataTexture(bytes, w, rows, THREE.RedFormat);
   depth.unpackAlignment = 1;
   depth.magFilter = depth.minFilter = THREE.LinearFilter;
@@ -371,7 +392,8 @@ export function makeSea(depth: THREE.Texture) {
       float broken = smoothstep(.1, .5, sin(p.y*.55 + floor(d/3.4 + uTime*.16)*2.3));
       if (i > 1.5 && i < 4.5 && roll < .07 && broken > .5) c = vec3(.93,.97,.96);
       // Beyond the cut-out coast the land is flat paper with contour lines
-      if (shoreDist(p) < .05) {
+      vec2 far = uBox.xy + uBox.zw;
+      if (shoreDist(p) < .05 && (p.x > far.x - 1.5 || p.y < uBox.y + 1.5 || p.y > far.y - 1.5)) {
         float hill = 4.*sin(p.x*.021+1.)*sin(p.y*.017) + 2.*sin(p.x*.05+p.y*.031) + sin(p.y*.09-p.x*.04);
         float dry = smoothstep(-.4, 1., sin(p.x*.012 + 1.3*sin(p.y*.008)) + .3*sin(p.y*.02));
         vec3 field = mix(vec3(.235,.41,.15), vec3(.60,.50,.24), dry);

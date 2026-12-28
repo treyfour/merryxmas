@@ -1,10 +1,12 @@
 import * as THREE from "three";
-import { C, art, card, clamp, seeded, sheetMaterial, smooth, solid, standee } from "./paper";
+import { C, art, card, clamp, seeded, smooth, solid, standee } from "./paper";
 import { LAND, foldable, foldableShadow, landHeight, roadHeading, roadX, roadY, unfolded } from "./coast";
 import { makeBridge } from "./bridge";
 import { makeCity } from "./city";
 import { COTTAGE, makeCottage } from "./cottage";
 import { makeMarina } from "./marina";
+import { makeMendocino } from "./mendocino";
+import { makeSplash } from "./surf";
 import { dog, gull, person, waterTower, waves } from "./drawings";
 import { COAST, DOG } from "./people";
 import { makeOysterFarm } from "./tomales";
@@ -23,7 +25,7 @@ export const lamps = {
 };
 
 function forest(add: (o: THREE.Object3D) => void) {
-  const spots: Record<keyof typeof TREES, THREE.Matrix4[]> = { fir: [], cypress: [], bush: [], redwood: [], fern: [] };
+  const spots: Record<keyof typeof TREES, THREE.Matrix4[]> = { fir: [], cypress: [], pine: [], bush: [], redwood: [], fern: [] };
   const rnd = seeded(42);
   const at = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -42,7 +44,7 @@ function forest(add: (o: THREE.Object3D) => void) {
   };
   // Scattered bushes and wind-bent cypress all the way up
   for (let i = 0; i < 1500; i++) {
-    const n = 4 + rnd() * 479;
+    const n = 4 + rnd() * 519;
     const x = roadX(n) + (rnd() - 0.45) * 90;
     if (n > 288 && n < 372) continue;
     const r = rnd();
@@ -59,7 +61,7 @@ function forest(add: (o: THREE.Object3D) => void) {
   }
   // Conifers on the inland ridges
   for (let i = 0; i < 900; i++) {
-    const n = 20 + rnd() * 450;
+    const n = 20 + rnd() * 495;
     plant("fir", roadX(n) + 16 + rnd() * 48, n, 1.35);
   }
   // The redwoods crowd right up to the road
@@ -72,11 +74,22 @@ function forest(add: (o: THREE.Object3D) => void) {
     const n = 290 + rnd() * 76;
     plant("fern", roadX(n) + (rnd() - 0.5) * 26, n, 1.1, 2.1);
   }
+  // Tall pines behind the cabin and out along its bluff
+  for (let i = 0; i < 90; i++) {
+    const n = 402 + rnd() * 30;
+    plant("pine", -25 + rnd() * 40, n, 1.05, 3.4);
+  }
+  // Dark woods on both sides of Big River
+  for (let i = 0; i < 260; i++) {
+    const n = 424 + rnd() * 62;
+    plant("fir", roadX(n) + 9 + rnd() * 46, n, 1.5, 8);
+  }
+  for (const [x, n] of [[-17.5, 482], [-14.5, 484.5], [-2.5, 484], [0.5, 481.5]]) plant("pine", x, n, 0.95);
   for (const kind of Object.keys(TREES) as (keyof typeof TREES)[]) {
     const geo = TREES[kind]();
     const mat = foldable(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), "standing");
     // Split by distance north so far-off trees are skipped
-    for (let n = -90; n < 490; n += 58) {
+    for (let n = -90; n < 530; n += 58) {
       const list = spots[kind].filter((m) => -m.elements[14] >= n && -m.elements[14] < n + 58);
       if (!list.length) continue;
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);
@@ -89,7 +102,7 @@ function forest(add: (o: THREE.Object3D) => void) {
 }
 
 /** Keep trees out of these: x, n, radius. */
-const CLEARINGS: [number, number, number][] = [[-6, 254, 10], [5, 100, 13], [18, 92, 13], [10, 84, 7], [0, 166, 10], [COTTAGE.x, COTTAGE.n, 9], [0, 428, 9], [-14, 444, 16]];
+const CLEARINGS: [number, number, number][] = [[-6, 254, 10], [5, 100, 13], [18, 92, 13], [10, 84, 7], [0, 166, 10], [COTTAGE.x, COTTAGE.n, 5.4], [-4, 404, 7], [-15, 397, 8.5], [-30, 480, 11], [-12, 478, 7.5], [-4, 471, 8], [-20, 473, 5], [-3, 455, 16], [9, 455, 5]];
 
 function house(w: number, h: number, d: number, wall: string, roof: string) {
   const g = new THREE.Group();
@@ -216,29 +229,12 @@ export function makeScenery(displayFont: string) {
         s.rotation.z = Math.sin(ph) * 0.03;
       });
     }
-    const splashTex = sheetMaterial(art(7, 6.4, (p) => {
-      const r = seeded(3);
-      for (let i = 0; i < 9; i++) {
-        const a = -0.95 + (i / 8) * 1.9;
-        const L = 3.4 + r() * 1.7 - Math.abs(a) * 1.1;
-        p.poly(i % 2 ? "#dff0ee" : C.white, [[-0.35 + a * 0.3, 0], [0.35 + a * 0.3, 0], [Math.sin(a) * L + 0.12, Math.cos(a) * L], [Math.sin(a) * L - 0.12, Math.cos(a) * L]], 0.06);
-        p.disc(C.white, Math.sin(a) * (L + 0.25), Math.cos(a) * (L + 0.25), 0.2 + r() * 0.12, undefined, 0.05);
-      }
-      p.puffs(C.white, [[-1.1, 0.4, 0.55], [-0.4, 0.7, 0.7], [0.4, 0.7, 0.72], [1.1, 0.4, 0.55]], 0, 0.08);
-    }, { res: 80, rim: 0.05 }));
-    const splashGeo = new THREE.PlaneGeometry(7, 6.4).translate(0, 3.2, 0);
     ([[-12.6, 251.6, 0], [-11.4, 244.2, 1.9], [-16.2, 256, 3.4], [-22.6, 251.4, 4.6], [-26.6, 260, 2.7]] as const).forEach(([x, n, ph], i) => {
-      const m = new THREE.Mesh(splashGeo, splashTex);
-      m.castShadow = true;
-      m.position.set(x, 0, -n);
-      m.rotation.y = -0.42;
-      group.add(m);
-      ticks.push((t) => {
-        const c = ((t * 0.27 + ph * 0.31) % 1) * 3;
-        const k = c < 1 ? Math.sin(Math.min(1, c * 1.15) * Math.PI) : 0;
-        m.visible = k > 0.01 && unfolded(254) > 0.9;
-        m.scale.set(0.55 + k * 0.6, Math.max(0.01, k * (i % 2 ? 1 : 1.35)), 1);
-      });
+      const splash = makeSplash();
+      splash.mesh.position.set(x, 0, -n);
+      splash.mesh.rotation.y = -0.42;
+      group.add(splash.mesh);
+      ticks.push((t) => splash.update(t, ph, 1, unfolded(254) > 0.9, i % 2 ? 1 : 1.35));
     });
     const us = standee(5.2, 2.5, (p) => {
       person(p, COAST[1], -1.1, 0.05, 1.12, { wind: 1, wave: true });
@@ -321,25 +317,41 @@ export function makeScenery(displayFont: string) {
     ticks.push((t) => { slugSpot.scale.x = 1 + Math.sin(t * 1.6) * 0.07; });
   }
 
-  // --- Mendocino at night
+  // --- The village of Mendocino
   {
     const homes: [number, number, string][] = [
-      [-24, 441, "#ddb6c4"], [-20.5, 444, "#9ec3c5"], [-17, 446.5, "#f0d59a"], [-13.5, 447.5, "#f7f0e2"], [-10, 448, "#e2a38b"], [-6.5, 447, "#9ec3c5"],
-      [-27, 439, "#f7f0e2"], [-1.5, 446, "#f0d59a"], [6.5, 443, "#f7f0e2"], [9.5, 437, "#9ec3c5"],
+      [-24, 484, "#ddb6c4"], [-20.5, 486, "#9ec3c5"], [-17, 488.5, "#f0d59a"], [-13.5, 489.5, "#f7f0e2"], [-10, 490, "#e2a38b"], [-6.5, 488, "#9ec3c5"],
+      [-27, 481.5, "#f7f0e2"], [-1.5, 489, "#f0d59a"], [6.5, 483, "#f7f0e2"], [9.5, 477, "#9ec3c5"],
     ];
     homes.forEach(([x, n, c], i) => put(house(1.9 + (i % 3) * 0.25, 1.5 + (i % 2) * 0.5, 2.3, c, ["#59506f", "#7a4a3c", "#46606d"][i % 3]), x, n, undefined, ((i * 37) % 7) * 0.12 - 0.3));
-    const church = new THREE.Group();
-    church.add(house(2.3, 2, 3.8, "#fbf6ea", "#59506f"));
-    church.add(solid(new THREE.BoxGeometry(1.1, 4.2, 1.1), card("#fbf6ea"), 0, 2.1, 2.1), solid(new THREE.ConeGeometry(0.85, 2.7, 4).rotateY(Math.PI / 4), card("#59506f"), 0, 5.5, 2.1));
-    put(church, -20, 440, undefined, 0.5);
-    for (const [x, n, a, b] of [[-22.5, 446.5, "#8c5a45", "#c98a62"], [-9, 444.5, "#5f7f86", "#a9c0bb"], [-28, 438, "#7a4a3c", "#d6a878"]] as const) {
+    // The white hall with the golden figures on its cupola
+    const hall = new THREE.Group();
+    hall.add(house(2.7, 2.3, 4.4, "#fbf6ea", "#4d5464"));
+    const tier = (w: number, h: number, y: number, c: string) => hall.add(solid(new THREE.BoxGeometry(w, h, w), card(c), 0, y, 1.4));
+    tier(1.2, 1.1, 4, "#fbf6ea");
+    tier(1.45, 0.16, 4.6, "#e3e0d6");
+    tier(0.8, 0.95, 5.1, "#fbf6ea");
+    tier(1.1, 0.16, 5.65, "#e3e0d6");
+    const figures = standee(1.7, 1.7, (p) => {
+      p.poly("#c9a94a", [[-0.62, 0], [-0.1, 0], [-0.3, 0.75], [-0.46, 0.75]], 0.02);
+      p.disc("#c9a94a", -0.38, 0.86, 0.12, undefined, 0.02);
+      p.poly("#b8953a", [[0, 0], [0.5, 0], [0.38, 1.05], [0.16, 1.05]], 0.02);
+      p.disc("#b8953a", 0.27, 1.17, 0.13, undefined, 0.02);
+      p.poly("#c9a94a", [[0.4, 1.05], [0.78, 1.4], [0.66, 0.35]], 0.02);
+      p.line("#b8953a", [[0.2, 0.9], [-0.3, 0.7]], 0.09, 0.02);
+    }, { res: 100 });
+    figures.position.set(0, 5.7, 1.4);
+    hall.add(figures);
+    put(hall, -19.5, 482, undefined, 0.5);
+    for (const [x, n, a, b] of [[-22.5, 488.5, "#8c5a45", "#c98a62"], [-7, 486, "#5f7f86", "#a9c0bb"], [-25.5, 487, "#7a4a3c", "#d6a878"]] as const) {
       put(standee(2.6, 5.4, (p) => waterTower(p, 0, 0, 2.4, a, b), { res: 70 }), x, n, undefined, 0.35);
     }
-    // Where we stay: a cottage on the bluff just short of the village
-    makeCottage(group, put, ticks, Math.floor(landHeight(COTTAGE.x, COTTAGE.n) / 0.8) * 0.8);
+    // Where we stay: a cabin in the pines, just short of the village
+    makeCottage(group, put, ticks, Math.floor(landHeight(COTTAGE.x, COTTAGE.n) / 0.8) * 0.8, displayFont);
     // Path lights from the road to the door
-    for (let i = 0; i < 7; i++) put(solid(new THREE.SphereGeometry(0.12, 8, 6), lamps.bulb), -5.4 + i * 1.05, 432.6 - i * 0.25, landHeight(-5.4 + i * 1.05, 432.6) + 0.2);
+    for (let i = 0; i < 6; i++) put(solid(new THREE.SphereGeometry(0.12, 8, 6), lamps.bulb), -5.2 + i * 1.3, 405.4 + Math.sin(i) * 0.2, landHeight(-5.2 + i * 1.3, 405.4) + 0.25);
   }
+  makeMendocino(group, put, ticks, displayFont);
 
   // Lettering laid flat on the water, like a printed map
   {
@@ -366,17 +378,18 @@ export function makeScenery(displayFont: string) {
   }
 
   // River bridges
-  for (const [n0, n1] of [[215, 229], [404, 415]]) {
+  for (const [n0, n1] of [[215, 229], [439, 461]]) {
     for (let n = n0; n <= n1; n += 3.4) {
       const y = roadY(n);
       put(solid(new THREE.BoxGeometry(2.4, y + 1.2, 0.5).translate(0, -(y + 1.2) / 2, 0), card("#e9e0cd")), roadX(n), n, y - 0.6, roadHeading(n));
     }
   }
 
-  const update = (t: number, carN: number, p: number) => {
+  /** `high` means we are so far up that props are specks, so they are left out. */
+  const update = (t: number, carN: number, p: number, high = false) => {
     for (const s of standing) {
       const k = unfolded(s.n);
-      s.o.visible = k > 0.02;
+      s.o.visible = k > 0.02 && !high;
       if (k === 1) {
         if (s.o.userData.up) continue;
         s.o.userData.up = true;

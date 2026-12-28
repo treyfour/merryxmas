@@ -47,8 +47,8 @@ export function person(p: Pen, look: Look, x: number, y: number, s = 1, o: { win
     p.line(look.hair, [[X(0.17), Y(1.46)], [X(0.2), Y(1.2)]], 0.08 * s, 0.01);
   }
   if (look.sunglasses) {
-    for (const d of [-1, 1]) p.rect(C.ink, X(d * 0.085 - 0.065), Y(1.31), 0.13 * s, 0.09 * h, 0.01, 0.03 * s);
-    p.line(C.ink, [[X(-0.19), Y(1.38)], [X(0.19), Y(1.38)]], 0.018 * s, 0);
+    for (const d of [-1, 1]) p.rect(look.lens ?? C.ink, X(d * 0.085 - 0.065), Y(1.31), 0.13 * s, 0.09 * h, 0.01, 0.03 * s);
+    p.line(look.lens ?? C.ink, [[X(-0.19), Y(1.38)], [X(0.19), Y(1.38)]], 0.018 * s, 0);
   } else {
     p.disc(C.ink, X(-0.07), Y(1.35), 0.024 * s, undefined, 0);
     p.disc(C.ink, X(0.07), Y(1.35), 0.024 * s, undefined, 0);

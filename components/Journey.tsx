@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Engine, Frame } from "@/lib/journey/engine";
-import { LAST_BOOK_STOP, MAP_STOP, STOPS } from "@/lib/journey/stops";
+import { CHAPTERS, chapterProgress, LAST_BOOK_STOP, MAP_STOP, STOPS, stopAt } from "@/lib/journey/stops";
 
 type View = { stop: number; moving: boolean; target: number; map: boolean; passing: string };
 
 /** Stops that have a place on the map: not the cover, the zoom out or the last page. */
-const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, MAP_STOP);
+const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, MAP_STOP).filter((s) => s.pin !== "");
 /** Where the dotted line goes after the last place. Its pin sits after all the stops. */
 const ONWARD = STOPS.length;
 
@@ -22,7 +22,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
   const { display, cover } = fonts;
 
   const onFrame = useCallback((f: Frame) => {
-    suv.current?.style.setProperty("--at", `${(f.p / (STOPS.length - 1)) * 100}%`);
+    suv.current?.style.setProperty("--at", `${chapterProgress(f.p) * 100}%`);
     if (f.pinned) {
       [...PLACES.map(({ i }) => i), ONWARD].forEach((i, k) => {
         const el = pins.current[k];
@@ -192,7 +192,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
             key={id}
             ref={(el) => { pins.current[k] = el; }}
             className="pin"
-            data-south={k < 4}
+            data-south={i <= stopAt("tomales-bay")}
             aria-current={i === view.stop || undefined}
             onClick={() => engine.current?.goTo(i)}
           >
@@ -218,9 +218,9 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
           {(view.stop > 0 || view.moving) && (
             <nav className="route" aria-label="Places along the way">
               <div className="road">
-                {STOPS.map((s, i) => (
-                  <button key={s.id} className="stop" data-passed={i <= view.stop} aria-label={s.name || "Front of the card"} aria-current={i === view.stop || undefined} onClick={() => engine.current?.goTo(i)}>
-                    <span aria-hidden="true">{s.name || "Front of the card"}</span>
+                {CHAPTERS.map(({ name, from }, k) => (
+                  <button key={name} className="stop" data-passed={from <= view.stop} aria-label={name} aria-current={(from <= view.stop && view.stop < (CHAPTERS[k + 1]?.from ?? STOPS.length)) || undefined} onClick={() => engine.current?.goTo(from)}>
+                    <span aria-hidden="true">{name}</span>
                   </button>
                 ))}
                 <div className="suv" ref={suv} aria-hidden="true">
