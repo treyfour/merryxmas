@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { airAt, makeCurtain, makeRain, makeSky } from "./atmosphere";
 import { fogAt, setAt } from "./away";
 import { makeBook } from "./book";
-import { HOME_AT, landHeight, makeLand, makeRoad, makeRoute, makeSea, makeWayHome, roadAt, roadHeading, roadY, unfold } from "./coast";
+import { HOME_AT, LOMBARD, crooked, landHeight, makeLand, makeRoad, makeRoute, makeSea, makeWayHome, roadAt, roadHeading, roadY, unfold } from "./coast";
 import { installCurve, lean } from "./curve";
 import { homeHeading, homeX, makeInland } from "./inland";
 import { makePalace } from "./palace";
@@ -13,7 +13,7 @@ import { FINALE_STOP, LAST_BOOK_STOP, MAP_STOP, MARINA_STOP, PASSING, PASSING_LA
 import { makeCar } from "./vehicles";
 
 /** Seconds each leg takes, indexed by the stop it arrives at. */
-const LEG = [0, 3, 17, 13, 8.5, 7, 8, 13, 8, 8, 6, 6, 14, 11, 12, 9, 5, 11, 6];
+const LEG = [0, 3, 19, 13, 8.5, 7, 8, 13, 8, 8, 6, 8, 14, 11, 12, 9, 5, 11, 6];
 /** How far north the dotted line runs past our last stop. */
 const NEXT_N = 585;
 type Pose = { eye: THREE.Vector3; look: THREE.Vector3; fov: number };
@@ -36,7 +36,7 @@ const HEROES: Record<string, { at: [x: number, y: number, n: number]; bearing: n
   "art-center": { at: [-9.6, 10.2, 477.5], bearing: 152, tilt: 12, dist: 20 },
   // From over the water, looking back up at the bluff
   headlands: { at: [-39, 5, 472], bearing: 214, tilt: 17, dist: 24 },
-  "big-river": { at: [-2.5, 1.6, 453.5], bearing: 258, tilt: 18, dist: 24, tall: [-2.5, 1.6, 455.8] },
+  "big-river": { at: [25, 1.8, 453.2], bearing: 97, tilt: 14, dist: 25, tall: [27, 1.8, 456.4] },
   // --- These four are measured on their own sets, not on the coast
   // Across the street from Little Saint, looking in
   "little-saint": { at: [10, 2.5, 185.8], bearing: 270, tilt: 11, dist: 17.5, wide: 7.4, tall: [10, 2.2, 187.6] },
@@ -193,13 +193,12 @@ export function createEngine(
   const taxiPose = (n: number, out: Pose) => {
     const t = tall();
     const over = smooth(-172, -136, n);
-    roadAt(n + 5 + over * 5, v);
+    // Come right over the top for Lombard Street, so every bend shows
+    const bends = smooth(-154, -143, n) * (1 - smooth(-127, -116, n));
+    roadAt(n + 5 + over * 5 - bends * 6, v);
     // Ride a smoothed line over the hill, so the camera glides instead of copying every slope
-    v.y = (roadY(n - 10) + roadY(n) + roadY(n + 10)) / 3 + 1;
-    // Lean over for a look at Lombard Street on the way past
-    const crooked = smooth(-180, -168, n) * (1 - smooth(-156, -144, n));
-    v.x += crooked * 3.4;
-    return orbit(out, v, lerp(-208, -184, smooth(-203, -150, n)), lerp(42, 27, over) + crooked * 4, lerp(25, 29, over) + t * 5 + crooked * 5, 40 + t * 16);
+    v.y = lerp((roadY(n - 10) + roadY(n) + roadY(n + 10)) / 3, roadY(n + 2), bends) + 1;
+    return orbit(out, v, lerp(-208, -184, smooth(-203, -150, n)), lerp(42, 27, over) + bends * 25, lerp(25, 29, over) + t * 5 - bends * 5, 40 + t * 16);
   };
   /** High over the Marina, looking north: the green runs out, and there is the bridge. */
   const cityPose = (n: number, out: Pose) => {
@@ -375,7 +374,7 @@ export function createEngine(
       const toBridge = !toMarina && p < MARINA_STOP + 1;
       const parked = STOPS[MARINA_STOP].n - 5.5;
       let n: number;
-      if (toMarina) n = lerp(STOPS[LAST_BOOK_STOP].n, STOPS[MARINA_STOP].n, p === MARINA_STOP ? 1 : easeDrive((u - 0.12) / 0.88));
+      if (toMarina) n = lerp(STOPS[LAST_BOOK_STOP].n, STOPS[MARINA_STOP].n, p === MARINA_STOP ? 1 : cityDrive((u - 0.12) / 0.88));
       else if (toBridge) n = lerp(parked, STOPS[i + 1].n, easeDrive((u - 0.12) / 0.88));
       else n = lerp(carAt(i), carAt(i + 1), easeDrive(u));
       // On the way home the bridge goes by once more, heading south
@@ -404,7 +403,14 @@ export function createEngine(
       if (taxi.group.visible) {
         // A U-turn, then up the other side of the street
         const turn = clamp(back / 8);
-        drive(taxi, taxiN, -1.25 * smooth(0, 1, turn));
+        const inBends = taxiN > LOMBARD.from && taxiN < LOMBARD.to;
+        drive(taxi, taxiN, inBends ? crooked(taxiN) : -1.25 * smooth(0, 1, turn));
+        if (inBends) {
+          const swing = -Math.atan((crooked(taxiN + 0.1) - crooked(taxiN - 0.1)) / 0.2);
+          taxi.group.rotation.y += swing;
+          taxi.group.rotation.x *= Math.cos(swing);
+          taxi.group.position.y += 0.14;
+        }
         taxi.group.rotation.y += Math.PI * smooth(0, 1, turn);
         if (turn === 1) taxi.group.rotation.x *= -1;
         taxi.update(t, toMarina ? n : back);
@@ -443,11 +449,23 @@ export function createEngine(
         heroPose(RIVER, P);
         P.eye.y += u * 22;
       } else if (carAt(i) === carAt(i + 1)) {
+        if (i + 1 === RIVER) {
+          // Off the headland, over the highway bridge and round to the beach behind it
+          const [a, b] = [HEROES.headlands, HEROES["big-river"]];
+          const k = smooth(0, 1, u);
+          const high = Math.sin(k * Math.PI);
+          const wide = tall();
+          heroPose(i, A);
+          heroPose(i + 1, B);
+          v.lerpVectors(A.look, B.look, k);
+          orbit(P, v, lerp(a.bearing, b.bearing, k) + high * 34, lerp(a.tilt, b.tilt, k) + wide * 8 + high * 20, lerp(a.dist, b.dist, k) * (1 + wide * 0.35) + high * 20, A.fov);
+        } else {
         // On foot: the camera strolls from one view to the next, over the top of the bluff
         heroPose(i, A);
         heroPose(i + 1, B);
         mixPose(A, B, smooth(0, 1, u), P);
         P.eye.y += Math.sin(smooth(0, 1, u) * Math.PI) * 7;
+        }
       } else {
         const long = STOPS[i + 1].id === "heritage-house";
         const lift = long
@@ -623,7 +641,7 @@ export function createEngine(
     const moving = clock < 1;
     if (moving) {
       // A second tap means "get on with it"
-      if (goal === to || goal === to + 1) hurry = 3.2;
+      if (goal === to) hurry = 3.2;
       else jump = { to: goal, k: 0 };
       return;
     }
@@ -720,6 +738,23 @@ function easeDrive(v: number) {
   return k * (x - r / 2);
 }
 
+/** The ride across the city, slowing right down for the bends on Lombard Street. 0 to 1 in, 0 to 1 out. */
+const cityDrive = (() => {
+  const [a, b] = [STOPS[LAST_BOOK_STOP].n, STOPS[MARINA_STOP].n];
+  const N = 240;
+  const cost = [0];
+  for (let i = 0; i < N; i++) {
+    const n = lerp(a, b, (i + 0.5) / N);
+    cost.push(cost[i] + 1 + 1.9 * smooth(LOMBARD.from - 5, LOMBARD.from + 1, n) * (1 - smooth(LOMBARD.to - 1, LOMBARD.to + 5, n)));
+  }
+  return (v: number) => {
+    const at = easeDrive(v) * cost[N];
+    let i = 0;
+    while (i < N - 1 && cost[i + 1] < at) i++;
+    return clamp((i + (at - cost[i]) / (cost[i + 1] - cost[i])) / N);
+  };
+})();
+
 /** What the robotaxi sees: rings from its sensor, and the path it has picked lit up on the road ahead. */
 function makeSenses() {
   const group = new THREE.Group();
@@ -735,13 +770,15 @@ function makeSenses() {
     arrows.forEach((m, i) => {
       const ahead = 1.7 + ((i + ((t * 1.6) % 1)) * 0.95);
       roadAt(n + ahead, m.position);
-      m.position.y += 0.13;
-      m.rotation.set(Math.atan2(roadY(n + ahead + 0.5) - roadY(n + ahead - 0.5), 1), roadHeading(n + ahead), 0, "YXZ");
+      m.position.x += crooked(n + ahead);
+      m.position.y += 0.26;
+      m.rotation.set(Math.atan2(roadY(n + ahead + 0.5) - roadY(n + ahead - 0.5), 1), roadHeading(n + ahead) - Math.atan((crooked(n + ahead + 0.1) - crooked(n + ahead - 0.1)) / 0.2), 0, "YXZ");
       m.material.opacity = k * 0.9 * smooth(1.6, 2.6, ahead) * (1 - smooth(6.5, 10.2, ahead));
     });
     rings.forEach((m, i) => {
       const grow = (t * 0.5 + i / 3) % 1;
       roadAt(n, m.position);
+      m.position.x += crooked(n);
       m.position.y += 1.65;
       m.scale.setScalar(0.6 + grow * 5);
       m.material.opacity = k * 0.7 * (1 - grow);

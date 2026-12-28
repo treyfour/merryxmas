@@ -1,6 +1,6 @@
 # Merry Christmas, Mom
 
-A paper greeting card you can open. The front is an engraved lobster. Inside is a pop-up San Francisco. A driverless car takes you over Divisadero and down to the Marina, then the rental car heads for the Golden Gate and up a coastline that folds up around it, all the way to a cottage in Mendocino. After a few days there, the way home runs through the redwoods and Healdsburg, then a day in the city: e-bikes to Ocean Beach, robot massages and dinner. The camera pulls out to show the whole trip on the map, and the last page asks where to go next.
+A paper greeting card you can open. The front is an engraved lobster. Inside is a pop-up San Francisco. A driverless car takes you up Divisadero and down Lombard to the Marina, then the rental car heads for the Golden Gate and up a coastline that folds up around it, all the way to a cottage in Mendocino. After a few days there, the way home runs through the redwoods and Healdsburg, then a day in the city: e-bikes to Ocean Beach, robot massages and dinner. The camera pulls out to show the whole trip on the map, and the last page asks where to go next.
 
 ```bash
 npm install

@@ -1,15 +1,12 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { C, card, seeded, solid } from "./paper";
-import { CROSSINGS, foldable, foldableShadow, landHeight, roadY } from "./coast";
+import { CROSSINGS, LOMBARD, crooked, foldable, foldableShadow, landHeight, roadX, roadY } from "./coast";
 import { box, paint } from "./shapes";
-import { ribbon, scatter } from "./path";
 import type { Put, Tick } from "./scenery";
 
 
 const TOP = -207;
-/** The crooked street, set on the hill to the right of ours. */
-const LOMBARD = { x: 8.2, n: -155.5 };
 const END = -88;
 
 /** A San Francisco Victorian, front towards +z. Sunk below ground so it can sit on a hill. */
@@ -98,8 +95,8 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
     if (!free(n, 2.5)) continue;
     // The Marina is open to the water on the right
     for (const side of n > -119 ? [-1] : [-1, 1]) {
-      if (side > 0 && Math.abs(n - LOMBARD.n) < 8.4) continue;
       add(homes[(k * 3 + (side > 0 ? 2 : 0)) % homes.length], side * 5.6, roadY(n) - 0.1, n, side > 0 ? -Math.PI / 2 : Math.PI / 2, 1 + rnd() * 0.08);
+      if (n > LOMBARD.from - 1 && n < LOMBARD.to + 1) { k++; continue; }
       if (k % 4 === 1) add(tree, side * 3.05, roadY(n) - 0.1, n, rnd() * 6, 0.9);
       else if (k % 4 === 3) add(lamp, side * 2.6, roadY(n) - 0.1, n, side > 0 ? Math.PI : 0);
       else if (rnd() < 0.72) add(cars[Math.floor(rnd() * cars.length)], side * 2.25, roadY(n) - 0.1, n, side > 0 ? 0 : Math.PI);
@@ -109,7 +106,6 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   // Blocks behind, thinning out to the hills in the west and downtown in the east
   for (let n = TOP; n < END; n += 3.6) for (let x = -52; x < 60; x += 3.7) {
     if (Math.abs(x) < 10 || !free(n, 3) || (n > -111 && x > 0) || landHeight(x, n) < 1) continue;
-    if (x > 0 && x < 19 && Math.abs(n - LOMBARD.n) < 9.5) continue;
     if (x < -30 && rnd() < 0.6) continue;
     const downtown = x > 14 && x < 48 && n > -204 && n < -104;
     if (downtown) {
@@ -158,48 +154,48 @@ export function makeCity(group: THREE.Group, put: Put, ticks: Tick[]) {
   for (const y of [6, 11, 16]) sutro.add(solid(new THREE.CylinderGeometry(1.35, 1.35, 0.3, 3), card(C.orange), 0, y, 0));
   put(sutro, -42, -165);
 
-  // Lombard Street: red brick, eight tight turns, hydrangeas in between
+  // Lombard Street: red brick, tight turns, hydrangeas in between
   {
-    const hill = new THREE.Group();
-    const board = new THREE.Group();
-    const L = 15;
-    const bend = (s: number) => Math.sin(((s + L / 2) / L) * Math.PI * 8) * 2.15;
-    board.add(solid(new THREE.BoxGeometry(7, 0.5, L + 0.6), card("#5d9657"), 0, -0.27, 0));
-    board.add(ribbon(bend, -L / 2, L / 2, 0.72, 0.04, C.white), ribbon(bend, -L / 2, L / 2, 0.58, 0.07, "#c25a40"));
-    const beds: Record<string, [number, number, number, number][]> = { "#3f8a5a": [], "#ee93ad": [], "#8fa9dc": [], "#fffdf6": [] };
+    const { from, to } = LOMBARD;
+    const steep = new THREE.Group();
+    const strip = (half: number, lift: number, color: string, bends: boolean) => {
+      const pos: number[] = [];
+      const edge = (n: number, off: number) => {
+        const h = bends ? Math.atan2(-(crooked(n + 0.05) - crooked(n - 0.05)), 0.1) : 0;
+        const north = n + Math.sin(h) * off;
+        return [roadX(n) + (bends ? crooked(n) : 0) + Math.cos(h) * off, roadY(north) + lift, -north];
+      };
+      for (let n = from; n < to - 0.01; n += 0.25) {
+        const a = edge(n, -half), b = edge(n, half), c = edge(n + 0.25, -half), d = edge(n + 0.25, half);
+        pos.push(...a, ...b, ...c, ...b, ...d, ...c);
+      }
+      const geo = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, card(color));
+      m.receiveShadow = true;
+      steep.add(m);
+    };
+    strip(4.1, 0.12, "#5d9657", false);
+    strip(0.98, 0.16, C.white, true);
+    strip(0.84, 0.2, "#c25a40", true);
+    const beds: Record<string, THREE.Matrix4[]> = { "#3f8a5a": [], "#ee93ad": [], "#8fa9dc": [], "#fffdf6": [] };
     const kinds = Object.keys(beds);
-    for (let s = -L / 2 + 0.2; s < L / 2; s += 0.42) for (let x = -3; x <= 3; x += 0.42) {
+    const pick = seeded(77);
+    for (let n = from + 0.2; n < to; n += 0.45) for (let x = -3.8; x <= 3.8; x += 0.45) {
       let gap = 9;
-      for (let d = -1; d <= 1; d += 0.1) gap = Math.min(gap, Math.hypot(x - bend(s + d), d));
-      if (gap > 0.95) beds[kinds[rnd() < 0.45 ? 0 : 1 + Math.floor(rnd() * 3)]].push([x, s, 0.8 + rnd() * 0.5, rnd() * 6]);
+      for (let d = -1.4; d <= 1.4; d += 0.1) gap = Math.min(gap, Math.hypot(x - crooked(n + d), d));
+      if (gap < 1.22) continue;
+      const k = 0.8 + pick() * 0.5;
+      beds[kinds[pick() < 0.45 ? 0 : 1 + Math.floor(pick() * 3)]].push(new THREE.Matrix4().compose(new THREE.Vector3(x, roadY(n) + 0.12, -n), q.setFromAxisAngle(up, pick() * 6), new THREE.Vector3(k, k, k)));
     }
-    for (const c of kinds) board.add(scatter(paint(new THREE.IcosahedronGeometry(0.27, 0).translate(0, 0.16, 0), c), beds[c]));
-    const slope = 0.42;
-    board.rotation.x = slope;
-    hill.add(board);
-    const rise = (s: number) => s * Math.sin(slope);
-    for (const side of [1, 2]) for (let i = 0; i < 6; i++) {
-      const s = -L / 2 + 1.3 + i * 2.5;
-      const m = solid(homes[(i * 2 + (side > 0 ? 3 : 0)) % homes.length], new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 2.2 + side * 3, rise(s) - 0.5, -s * Math.cos(slope));
-      m.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-      m.scale.setScalar(0.9);
-      hill.add(m);
+    for (const c of kinds) {
+      const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.29, 0).translate(0, 0.17, 0), card(c), beds[c].length);
+      beds[c].forEach((at, i) => m.setMatrixAt(i, at));
+      m.castShadow = m.receiveShadow = true;
+      steep.add(m);
     }
-    // Earth under the hill
-    const wedge = new THREE.Shape([new THREE.Vector2(-7.2, -5), new THREE.Vector2(7.2, -5), new THREE.Vector2(7.2, 2.75), new THREE.Vector2(-7.2, -3.35)]);
-    hill.add(solid(new THREE.ExtrudeGeometry(wedge, { depth: 14, bevelEnabled: false }).translate(0, 0, -3.5).rotateY(Math.PI / 2), card("#9a8f7c")));
-    const rides = [0, 1, 2].map((i) => {
-      const m = solid(cars[[0, 2, 1][i]], new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-      m.scale.setScalar(0.62);
-      board.add(m);
-      return m;
-    });
-    put(hill, LOMBARD.x, LOMBARD.n, roadY(LOMBARD.n) + 1.4);
-    ticks.push((t) => rides.forEach((m, i) => {
-      const s = L / 2 - 0.5 - ((t * 0.7 + i * 4.8) % (L - 1));
-      m.position.set(bend(s), 0.09, -s);
-      m.rotation.y = Math.atan2(-(bend(s + 0.2) - bend(s - 0.2)), 0.4) + Math.PI;
-    }));
+    group.add(steep);
+    ticks.push((_, carN) => { steep.visible = carN < 1000; });
   }
 
   // A cable car working its way across the top of the hill

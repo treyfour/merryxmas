@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Engine, Frame } from "@/lib/journey/engine";
-import { CHAPTERS, chapterProgress, LAST_BOOK_STOP, MAP_STOP, STOPS, stopAt } from "@/lib/journey/stops";
+import { LAST_BOOK_STOP, MAP_STOP, STOPS, stepOf, stopAt } from "@/lib/journey/stops";
 
 type View = { stop: number; moving: boolean; target: number; map: boolean; passing: string };
 
@@ -22,7 +22,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
   const { display, cover } = fonts;
 
   const onFrame = useCallback((f: Frame) => {
-    suv.current?.style.setProperty("--at", `${chapterProgress(f.p) * 100}%`);
+    suv.current?.style.setProperty("--at", `${(f.p / (STOPS.length - 1)) * 100}%`);
     if (f.pinned) {
       [...PLACES.map(({ i }) => i), ONWARD].forEach((i, k) => {
         const el = pins.current[k];
@@ -155,6 +155,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
   if (view.passing && view.passing !== lastPassed) setLastPassed(view.passing);
 
   const here = STOPS[view.stop];
+  const part = stepOf(view.stop);
   const last = view.stop === STOPS.length - 1;
   const wide = view.stop === MAP_STOP && !view.moving;
   const forward = view.target >= view.stop;
@@ -180,6 +181,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
       <canvas ref={canvas} aria-label="A pop-up card that opens into a drive up the California coast" />
 
       <div className="slip" data-shown={state === "ready" && (view.map || (!view.moving && view.stop > 0))}>
+        {!view.map && part.steps > 1 && <p className="part">{part.chapter} <b>{part.step} of {part.steps}</b></p>}
         <h1>{view.map ? "Our whole trip" : here.name}</h1>
         <p>{view.map ? "Pick a place to jump there." : here.line}</p>
       </div>
@@ -220,9 +222,9 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
           {(view.stop > 0 || view.moving) && (
             <nav className="route" aria-label="Places along the way">
               <div className="road">
-                {CHAPTERS.map(({ name, from }, k) => (
-                  <button key={name} className="stop" data-passed={from <= view.stop} aria-label={name} aria-current={(from <= view.stop && view.stop < (CHAPTERS[k + 1]?.from ?? STOPS.length)) || undefined} onClick={() => engine.current?.goTo(from)}>
-                    <span aria-hidden="true">{name}</span>
+                {STOPS.map(({ id, name, chapter }, i) => (
+                  <button key={id} className="stop" data-step={!chapter} data-passed={i <= view.stop} aria-label={name || chapter} aria-current={i === view.stop || undefined} onClick={() => engine.current?.goTo(i)}>
+                    <span aria-hidden="true">{name || chapter}</span>
                   </button>
                 ))}
                 <div className="suv" ref={suv} aria-hidden="true">

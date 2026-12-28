@@ -43,7 +43,7 @@ export const STOPS: Stop[] = [
   {
     id: "marina",
     name: "The Marina",
-    line: "Up Divisadero, down to the water. Now for our own wheels.",
+    line: "Up Divisadero, down Lombard. Now for our own wheels.",
     invite: "Hop in the Waymo",
     travelling: "The Waymo is driving",
     n: -102,
@@ -111,10 +111,10 @@ export const STOPS: Stop[] = [
   },
   {
     id: "headlands",
-    name: "The headlands",
-    line: "Tide pools high above the sea, filled by the spray.",
+    name: "Mendocino Headlands",
+    line: "Wind, spray, and the whole ocean to ourselves.",
     invite: "Walk out to the headlands",
-    travelling: "Following the path to the edge",
+    travelling: "Walking the headlands",
     n: 474,
     car: 471,
     pin: "",
@@ -123,8 +123,8 @@ export const STOPS: Stop[] = [
     id: "big-river",
     name: "Big River Beach",
     line: "Bouncy sand, new friends, and birds to chase.",
-    invite: "Head down to Big River",
-    travelling: "Heading down to the beach",
+    invite: "Cross the highway to Big River",
+    travelling: "Following the river inland",
     n: 455,
     car: 471,
     pin: "",
@@ -200,9 +200,9 @@ export const STOPS: Stop[] = [
 /** Places we pass without stopping. Their names show while the car goes by. */
 export const PASSING = [
   { name: "Driving itself", from: -200, to: -176 },
-  { name: "Up Divisadero", from: -174, to: -164 },
-  { name: "Lombard Street", from: -163, to: -148 },
-  { name: "Down to the Marina", from: -146, to: -114 },
+  { name: "Up Divisadero", from: -172, to: -150 },
+  { name: "Lombard Street", from: -146, to: -121 },
+  { name: "Down to the Marina", from: -120, to: -108 },
   { name: "The Presidio", from: -84, to: -42 },
   { name: "The Russian River", from: 208, to: 228 },
   { name: "Over Big River", from: 432, to: 458 },
@@ -222,12 +222,12 @@ export const PASSING_LATER = [
 
 /** Chapters, and the stop each one starts at. */
 export const CHAPTERS = STOPS.flatMap((s, i) => (s.chapter ? [{ name: s.chapter, from: i }] : []));
-/** How far along the row of chapters we are, for the little car. 0 to 1. */
-export function chapterProgress(p: number) {
+/** Which chapter a stop belongs to, and which step of it this is. */
+export function stepOf(stop: number) {
   let c = CHAPTERS.length - 1;
-  while (c > 0 && CHAPTERS[c].from > p) c--;
-  const next = CHAPTERS[c + 1]?.from ?? CHAPTERS[c].from + 1;
-  return Math.min(1, (c + (p - CHAPTERS[c].from) / (next - CHAPTERS[c].from)) / (CHAPTERS.length - 1));
+  while (c > 0 && CHAPTERS[c].from > stop) c--;
+  const { name, from } = CHAPTERS[c];
+  return { chapter: name, step: stop - from + 1, steps: (CHAPTERS[c + 1]?.from ?? STOPS.length) - from };
 }
 
 export function stopAt(id: string) {

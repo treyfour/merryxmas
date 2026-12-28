@@ -44,6 +44,14 @@ export const roadY = track([
 export const roadAt = (n: number, out = new THREE.Vector3()) => out.set(roadX(n), roadY(n), -n);
 export const roadHeading = (n: number) => Math.atan2(-(roadX(n + 0.6) - roadX(n - 0.6)), 1.2);
 
+/** Lombard Street, on the steep side of the hill down to the Marina. */
+export const LOMBARD = { from: -144.5, to: -121.5 };
+/** How far the bends swing off the straight line of the street. */
+export const crooked = (n: number) => {
+  const { from, to } = LOMBARD;
+  return Math.sin(((n - from) / (to - from)) * Math.PI * 8) * 2.1 * smooth(from, from + 2, n) * (1 - smooth(to - 2, to, n));
+};
+
 const shore = track([
   [-70, -16], [0, -12], [16, -9], [32, -7], [48, -7], [62, -3], [78, 0.5], [104, 0.5], [118, -1], [130, -4], [142, -5], [156, -4], [184, -5],
   [200, -8], [212, -4], [224, -3], [236, -4], [245, -3.5], [250, -6], [256, -13], [262, -12], [272, -8], [284, -6], [300, -4], [320, -5], [345, -3], [362, -5], [376, -8], [386, -10], [393, -19],
@@ -59,9 +67,9 @@ const hillHeight = track([
 export const CROSSINGS = [-196, -180, -148, -110];
 
 const riverN = (x: number) => 222 + 5 * Math.sin(x * 0.07) + x * 0.06;
-const bigRiverN = (x: number) => 446 + 2.5 * Math.sin(x * 0.06);
-/** The wet sand at the mouth of Big River. */
-export const BEACH = { x: -3.5, n: 454.5, rx: 15, rn: 5.6 };
+export const bigRiverN = (x: number) => 446 + 2.5 * Math.sin(x * 0.06);
+/** The wet sand along Big River, on the inland side of the highway bridge. */
+export const BEACH = { x: 29, n: 455.5, rx: 17, rn: 6.4 };
 
 /** Offshore rocks: x, n, radius, height. */
 export const ROCKS: [number, number, number, number][] = [
@@ -113,7 +121,7 @@ function inland(x: number, n: number) {
     d = Math.min(d, Math.hypot(x + 3, (n - 167) * 0.8) - 10.5);
   }
   if (n > 205 && n < 240) d = Math.min(d, Math.abs(n - riverN(x)) - 3 - smooth(4, -8, x) * 2.4);
-  if (n > 433 && n < 459) d = Math.min(d, Math.abs(n - bigRiverN(x)) - 3.4 - smooth(4, -6, x) * 1.2);
+  if (n > 433 && n < 459) d = Math.min(d, Math.abs(n - bigRiverN(x)) - 3.4 - smooth(4, -6, x) * 1.2 - smooth(10, 20, x) * 1.8);
   return d;
 }
 
@@ -201,6 +209,7 @@ export const LAND = { X0, X1, N0, N1 };
 const col = (hex: string) => new THREE.Color(hex);
 const PAL = {
   sand: col("#efd9a7"),
+  wet: col("#86847f"),
   street: [col("#e6d6b4"), col("#dccaa6"), col("#eedfc2")],
   stone: [col("#b98a5c"), col("#a77a52"), col("#c59a6b")],
   dark: [col("#5a4a48"), col("#6a5650")],
@@ -212,11 +221,13 @@ const PAL = {
 
 function sheetColor(level: number, x: number, n: number, out: THREE.Color) {
   const y = level * STEP;
-  if (level === 0) return out.copy(PAL.sand);
+  if (level === 0) return out.copy(x > 11 && n > 438 && n < 470 ? PAL.wet : PAL.sand);
   const rock = ROCKS.some(([rx, rn, r]) => Math.hypot(x - rx, n - rn) < r + 1.4);
   if (rock) return out.copy(PAL.dark[level % 2]);
-  if (level < 3 && Math.hypot((x - BEACH.x) / BEACH.rx, (n - BEACH.n) / BEACH.rn) < 1.12) return out.copy(PAL.sand);
+  if (level < 3 && Math.hypot((x - BEACH.x) / BEACH.rx, (n - BEACH.n) / BEACH.rn) < 1.12) return out.copy(PAL.wet);
   if (n < -86) return out.copy(x < -28 || (n > -106 && x > 1.5) ? PAL.grass[level % 4] : PAL.street[level % 3]);
+  // The river valley behind the highway is wooded right down to the water
+  if (x > 13 && n > 428 && n < 476 && y < cliff(n) + 1) return out.copy(PAL.forest[level % 4]);
   if (y < cliff(n) - 1.1) return out.copy(PAL.stone[level % 3]);
   const wood = Math.max(smooth(284, 300, n) * (1 - smooth(356, 372, n)), smooth(14, 26, x - roadX(n)) * smooth(424, 436, n));
   const dry = smooth(150, 180, n) * (1 - smooth(270, 290, n)) * 0.45 + smooth(-10, 10, n) * (1 - smooth(50, 80, n)) * 0.3;

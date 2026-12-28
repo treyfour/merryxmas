@@ -55,6 +55,14 @@
   margin: 0;
   font: 400 clamp(29px, 4vw, 46px) / 1 var(--font-place), "Arial Black", sans-serif;
 }
+.slip .part {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+.slip .part b {
+  margin-left: 6px;
+  color: var(--orange);
+}
 .slip p {
   margin: 8px 0 0;
   text-wrap: pretty;
@@ -138,6 +146,7 @@
   background: var(--paper);
   box-shadow: 0 1px 0 #d8d0bd, 0 10px 22px rgb(16 24 40 / 0.26);
 }
+/* 38 is twice the number of stops, so the road ends on the outer dots */
 .road {
   position: relative;
   flex: 1;
@@ -148,7 +157,7 @@
 .road::before {
   content: "";
   position: absolute;
-  inset: 50% 14px auto;
+  inset: 50% calc(100% / 38) auto;
   height: 6px;
   margin-top: -3px;
   background: #56616f;
@@ -156,7 +165,7 @@
 .road::after {
   content: "";
   position: absolute;
-  inset: 50% 14px auto;
+  inset: 50% calc(100% / 38) auto;
   height: 0;
   margin-top: -0.5px;
   border-top: 1px dashed #fbd77a;
@@ -164,7 +173,7 @@
 .journey .stop {
   position: relative;
   z-index: 1;
-  flex: 0 1 28px;
+  flex: 1 1 0;
   min-width: 0;
   height: 46px;
   padding: 0;
@@ -182,6 +191,12 @@
   background: var(--paper);
   transform: translate(-50%, -50%);
   transition: scale 0.2s;
+}
+/* The smaller steps inside a chapter */
+.stop[data-step="true"]::before {
+  width: 6px;
+  height: 6px;
+  border-width: 2px;
 }
 .stop[data-passed="true"]::before {
   background: #f8b62d;
@@ -210,8 +225,8 @@
   position: absolute;
   z-index: 2;
   top: 50%;
-  left: 14px;
-  right: 14px;
+  left: calc(100% / 38);
+  right: calc(100% / 38);
   height: 0;
   pointer-events: none;
 }
@@ -372,7 +387,9 @@
   .journey { font-size: 16px; }
   .route { padding-left: 6px; gap: 0; }
   .journey .mapkey { padding: 0 9px; }
-  .suv svg { width: 32px; }
+  .suv svg { width: 28px; }
+  .stop::before { width: 8px; height: 8px; border-width: 2.5px; }
+  .stop[data-step="true"]::before { width: 3px; height: 3px; border-width: 2px; }
   .journey .ticket { font-size: 17px; padding: 8px 20px; }
 }
 @media (max-height: 480px) {

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { C, art, card, clamp, seeded, sheetMaterial, smooth, solid, standee } from "./paper";
-import { BEACH, landHeight, unfolded } from "./coast";
+import { BEACH, bigRiverN, landHeight, unfolded } from "./coast";
 import { dog, person } from "./drawings";
 import { DOG, WALK } from "./people";
 import { makeRock } from "./rocks";
@@ -206,7 +206,7 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
     ticks.push((_, carN, p) => { if (p < ROCKS_STOP - 0.9 || p > RIVER + 0.5 || carN > 1000) hinge.visible = false; });
   }
 
-  // --- The headlands: Mom up on the bluff, Marley and I down by the pools
+  // --- The headlands: Mom up on the bluff, Marley and I down on the rocks
   {
     const s = scene(ART - 0.6, RIVER + 0.6);
     const look = 214;
@@ -223,31 +223,20 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
       o.position.set(x, 0, -n);
       s.g.add(o);
     }
-    // Pools the spray has filled, each with something living in it
+    // Hollows in the rock, just darker where the spray has soaked in
     const top = 3.24;
-    ([[-42.8, 468.6, 1.7, 1.1, 0], [-39.2, 466.6, 1.25, 0.8, 1], [-45.8, 470.6, 1.2, 0.85, 2], [-38.4, 469.6, 0.8, 0.6, 1]] as const).forEach(([x, n, rx, ry, kind], i) => {
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2.4, ry * 2.4).rotateX(-Math.PI / 2), sheetMaterial(art(rx * 2.4, ry * 2.4, (p) => {
-        p.disc("#3a2b25", 0, 0, rx * 1.1, ry * 1.1, 0);
-        p.disc("#1c7486", 0, 0, rx, ry, 0);
-        p.disc("#3fa3a8", rx * 0.1, ry * 0.12, rx * 0.78, ry * 0.7, 0);
-        p.disc("#bfe6e2", -rx * 0.35, ry * 0.36, rx * 0.3, ry * 0.12, 0);
-        const star = (cx: number, cy: number, r: number, c: string) => {
-          const pts: [number, number][] = Array.from({ length: 10 }, (_, k) => {
-            const a = (k / 10) * Math.PI * 2 + 0.3;
-            const q = k % 2 ? r * 0.42 : r;
-            return [cx + Math.cos(a) * q, cy + Math.sin(a) * q];
-          });
-          p.poly(c, pts, 0);
-        };
-        if (kind !== 1) star(rx * 0.35, -ry * 0.25, 0.3, C.orange);
-        if (kind !== 2) for (const [ax, ay] of [[-0.45, -0.3], [-0.1, -0.5]]) {
-          p.disc("#8fd17f", ax * rx, ay * ry, 0.17, undefined, 0);
-          p.disc("#d76f98", ax * rx, ay * ry, 0.09, undefined, 0);
-        }
-      }, { centered: true, res: 110, rim: 0 })));
-      pool.position.set(x, top + i * 0.004, -n);
-      pool.receiveShadow = true;
-      s.g.add(pool);
+    const damp = card("#5d4333");
+    ([[-42.8, 468.6, 1.7, 0.7], [-39, 466.8, 1.2, 0.5], [-45.9, 470.4, 1.1, 0.5], [-38, 469.8, 0.8, 0.35]] as const).forEach(([x, n, rx, ry], i) => {
+      const edge = Array.from({ length: 18 }, (_, k) => {
+        const a = (k / 18) * Math.PI * 2;
+        const j = 1 + Math.sin(a * 3 + i * 2) * 0.16 + Math.sin(a * 5 + i) * 0.1;
+        return new THREE.Vector2(Math.cos(a) * rx * j, Math.sin(a) * ry * j);
+      });
+      const patch = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(edge)).rotateX(-Math.PI / 2), damp);
+      patch.position.set(x, top + 0.01, -n);
+      patch.rotation.y = i * 0.5 - 0.6;
+      patch.receiveShadow = true;
+      s.g.add(patch);
     });
     s.tick(() => { const k = Math.max(0.001, unfolded(470)); s.g.scale.y = k; });
     splashAt(s, -44.5, 1, 477.5, look, 0.2, 1.25, 1.3);
@@ -274,28 +263,29 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
   // --- Big River: squishy sand, new friends and some birds worth chasing
   {
     const s = scene(ROCKS_STOP - 0.2, RIVER + 1);
-    const look = 258;
+    // From the inland side, looking back at the highway bridge with the ocean past it
+    const look = 97;
     const { x: bx, n: bn, rx, rn } = BEACH;
     const LONG = rx * 2;
     const DEEP = rn * 2;
     // Rippled wet sand that gives under every step
     const sandArt = art(LONG, DEEP, (p) => {
-      p.disc("#cdbb9b", 0, 0, rx * 0.985, rn * 0.97, 0);
-      p.disc("#d9c9a9", 1.2, 0.5, rx * 0.86, rn * 0.78, 0);
+      p.disc("#7b7975", 0, 0, rx * 0.985, rn * 0.97, 0);
+      p.disc("#898783", 1.2, 0.5, rx * 0.86, rn * 0.78, 0);
       const r = seeded(61);
-      for (let i = 0; i < 260; i++) {
+      for (let i = 0; i < 420; i++) {
         const y = -rn + r() * DEEP;
         const x = -rx + r() * LONG;
         const e = Math.hypot(x / rx, y / rn);
         if (e > 0.88) continue;
         const w = 0.5 + r() * 1.1;
         // Ripples run across the view, parallel to the waves
-        p.line(r() < 0.5 ? "#b9a683" : "#ebdfc4", [[x, y - w], [x + 0.16, y - w * 0.4], [x + 0.06, y + w * 0.3], [x + 0.18, y + w]], 0.06 + r() * 0.05, 0);
+        p.line(r() < 0.5 ? "#645e56" : "#b3ada2", [[x, y - w], [x + 0.16, y - w * 0.4], [x + 0.06, y + w * 0.3], [x + 0.18, y + w]], 0.06 + r() * 0.05, 0);
       }
       // Thin films of water lying on the sand, full of sky
-      for (const [x, y, a, b] of [[-9, -1.2, 0.9, 2.1], [2.5, -3, 1.1, 1.5], [8, 0.4, 0.8, 2]]) {
-        p.disc("#8fc3d0", x, y, a, b, 0);
-        p.disc("#c9e3e6", x - a * 0.2, y + b * 0.15, a * 0.6, b * 0.42, 0);
+      for (const [x, y, a, b] of [[-9, -2.6, 1.3, 2], [-1.5, -4, 1.7, 1.3], [8.5, -3, 1.1, 1.5]]) {
+        p.disc("#93a9b4", x, y, a, b, 0);
+        p.disc("#c6d4da", x - a * 0.2, y + b * 0.15, a * 0.6, b * 0.42, 0);
       }
     }, { centered: true, res: 42, rim: 0 });
     const sandGeo = new THREE.PlaneGeometry(LONG, DEEP, 56, 22).rotateX(-Math.PI / 2);
@@ -303,6 +293,21 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
     sand.position.set(bx, 0.46, -bn);
     sand.receiveShadow = true;
     s.g.add(sand);
+    // The river itself: slow, dark and olive, nothing like the sea outside
+    const water = (half: number, y: number, c: string) => {
+      const pos: number[] = [];
+      for (let x = 13; x < 77; x += 2) {
+        const q = (a: number, d: number) => [a, y, -(bigRiverN(a) + d)];
+        pos.push(...q(x, -half), ...q(x + 2, -half), ...q(x, half), ...q(x + 2, -half), ...q(x + 2, half), ...q(x, half));
+      }
+      const geo = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      s.g.add(new THREE.Mesh(geo, card(c)));
+    };
+    water(9, 0.2, "#5c6b60");
+    water(3.4, 0.24, "#8298a0");
+    // Old pilings, left from the mill days
+    for (const [x, d] of [[-7, -6.4], [-8.4, -6.8], [-5.2, -7.4], [-10, -6.2]]) s.g.add(solid(new THREE.CylinderGeometry(0.13, 0.16, 1.1 + (x % 2) * 0.2, 7), card("#4d3b33"), bx + x, 0.5, -(bn + d)));
     const at = sandGeo.attributes.position as THREE.BufferAttribute;
     const flat = Float32Array.from(at.array);
 
@@ -316,7 +321,7 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
     const marley = cut(1.7, 1.2, 0, bn, (p) => dog(p, DOG, 0, 0.03, 1.15), 220);
     const friend = cut(1.7, 1.2, 0, bn, (p) => dog(p, { ...DOG, coat: "#6b4a38", patch: "#3f2c24", bandana: "#e2502e", stripe: "#f3c14f" }, 0, 0.03, 1.1), 200);
     const pal = cut(1.7, 1.2, 0, bn, (p) => dog(p, { ...DOG, coat: "#f7f2e8", patch: "#2f2f36", bandana: "#3d8a6a", stripe: "#f7f2e8" }, 0, 0.03, 0.9), 200);
-    const us = cut(3.4, 2.4, bx - 4.6, bn + 2.2, (p) => {
+    const us = cut(3.4, 2.4, bx + 5.2, bn + 1.8, (p) => {
       person(p, WALK[0], -0.55, 0.05, 1.12);
       person(p, WALK[1], 0.55, 0.05, 1.12, { wave: true });
     });
@@ -324,7 +329,7 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
     /** Where Marley is on the loop round the beach. 0 to 1. */
     const run = (k: number, out: { x: number; n: number }) => {
       const a = k * Math.PI * 2;
-      out.x = bx - 0.5 + Math.cos(a) * 6.4;
+      out.x = bx + 0.5 - Math.cos(a) * 6.4;
       out.n = bn - 1.2 + Math.sin(a) * 2.7;
       return out;
     };
@@ -334,8 +339,8 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
       run(k % 1, spot);
       run((k + 0.01) % 1, ahead);
       m.position.set(spot.x, 0.5 + Math.abs(Math.sin(t * 7)) * hop, -spot.n);
-      // Cut-outs face right on screen; from the west, right is south
-      m.scale.x = ahead.n < spot.n ? 1 : -1;
+      // Cut-outs face right on screen; from the east, right is north
+      m.scale.x = ahead.n > spot.n ? 1 : -1;
       m.rotation.z = Math.sin(t * 7) * 0.12;
     };
 
@@ -350,7 +355,7 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
       l.scale.x = -1;
       o.add(r, l, solid(new THREE.ConeGeometry(0.1, 0.5, 5).rotateX(-Math.PI / 2), card("#dfe5e6")), solid(new THREE.BoxGeometry(0.03, 0.22, 0.03), card("#d98a3a"), 0, -0.14, 0));
       s.g.add(o);
-      return { o, l, r, x: bx + 3.2 + rnd() * 5, n: bn - 5 + rnd() * 2.6, f: rnd() * 6, i };
+      return { o, l, r, x: bx - 3.2 - rnd() * 5, n: bn - 5 + rnd() * 2.6, f: rnd() * 6, i };
     });
 
     const LAP = 11;
@@ -378,7 +383,7 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
       for (const o of birds) {
         const fly = clamp(up * 1.25 - (o.i % 5) * 0.05);
         const a = t * 1.1 + o.f;
-        o.o.position.set(o.x + Math.cos(a) * 3.4 * fly - fly * 2, 0.66 + fly * (2.6 + (o.i % 4) * 0.6), -o.n + Math.sin(a) * 2.2 * fly);
+        o.o.position.set(o.x + Math.cos(a) * 3.4 * fly + fly * 2, 0.66 + fly * (2.6 + (o.i % 4) * 0.6), -o.n + Math.sin(a) * 2.2 * fly);
         o.o.rotation.y = fly > 0.1 ? -a - Math.PI : o.f + Math.sin(t * 0.8 + o.f) * 0.4;
         const flap = fly > 0.05 ? Math.sin(t * 13 + o.f) * 0.7 : -1.35;
         o.r.rotation.z = flap;
@@ -393,11 +398,11 @@ export function makeMendocino(world: THREE.Group, put: Put, ticks: Tick[], font:
       const a = (i / 7) * Math.PI * 2;
       log.add(solid(new THREE.ConeGeometry(0.2, 1.5, 5).translate(0, 0.9, 0).rotateZ(-a), card(i % 2 ? "#5b463b" : "#4d3b33"), 0, 0.75, 0.3));
     }
-    log.position.set(bx + 6.5, 0.2, -(bn + 2.6));
-    log.rotation.y = -0.9;
+    log.position.set(bx + 2.5, 0, -(bn - 7.2));
+    log.rotation.y = 1.25;
     s.g.add(log);
     // An egret, unimpressed
-    cut(1, 1.9, bx + 9.5, bn - 4.6, (p) => {
+    cut(1, 1.9, bx - 8.5, bn - 5, (p) => {
       p.line("#3a3a3a", [[-0.05, 0], [-0.03, 0.75]], 0.04);
       p.line("#3a3a3a", [[0.1, 0], [0.08, 0.75]], 0.04);
       p.puffs(C.white, [[-0.12, 0.88, 0.2], [0.1, 0.92, 0.2]], 0.78, 0.02);

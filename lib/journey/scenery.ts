@@ -73,6 +73,9 @@ function forest(add: (o: THREE.Object3D) => void) {
     const n = 424 + rnd() * 62;
     plant("fir", roadX(n) + 9 + rnd() * 46, n, 1.5, 8);
   }
+  // And down the sides of the valley behind the bridge
+  for (let i = 0; i < 300; i++) plant("fir", 14 + rnd() * 60, i % 2 ? 424 + rnd() * 17 : 462 + rnd() * 16, 1.25, 4);
+  for (let i = 0; i < 110; i++) plant("fir", 15 + rnd() * 38, i % 2 ? 432 + rnd() * 7 : 462.5 + rnd() * 4.5, 0.95, 4);
   for (const [x, n] of [[-17.5, 482], [-14.5, 484.5], [-2.5, 484], [0.5, 481.5]]) plant("pine", x, n, 0.95);
   for (const kind of Object.keys(TREES) as (keyof typeof TREES)[]) {
     const geo = TREES[kind]();
@@ -91,7 +94,7 @@ function forest(add: (o: THREE.Object3D) => void) {
 }
 
 /** Keep trees out of these: x, n, radius. */
-const CLEARINGS: [number, number, number][] = [[-6, 254, 10], [5, 100, 13], [18, 92, 13], [10, 84, 7], [0, 166, 10], [COTTAGE.x, COTTAGE.n, 5.4], [-4, 404, 7], [-15, 397, 8.5], [-30, 480, 11], [-12, 478, 7.5], [-4, 471, 8], [-20, 473, 5], [-3, 455, 16], [9, 455, 5]];
+const CLEARINGS: [number, number, number][] = [[-6, 254, 10], [5, 100, 13], [18, 92, 13], [10, 84, 7], [0, 166, 10], [COTTAGE.x, COTTAGE.n, 5.4], [-4, 404, 7], [-15, 397, 8.5], [-30, 480, 11], [-12, 478, 7.5], [-4, 471, 8], [-20, 473, 5], [29, 454, 8], [20, 454, 8], [38, 454, 8], [50, 450, 9], [9, 455, 5]];
 
 export function house(w: number, h: number, d: number, wall: string, roof: string) {
   const g = new THREE.Group();
