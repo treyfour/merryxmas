@@ -81,7 +81,7 @@ export function makePalace(font: string) {
 
 type Tick = (t: number) => void;
 
-/** Two tables, four arms, and nobody working them. */
+/** One table, two arms, and nobody working them. */
 function robots(world: THREE.Group): Tick {
   const g = at(new THREE.Group(), ROOMS.robots, 0.12, 0);
   world.add(g);
@@ -100,12 +100,12 @@ function robots(world: THREE.Group): Tick {
   const arms: { set: (tx: number, ty: number) => void; x: number; y: number; ph: number }[] = [];
   const shell = card("#fbfbf8", { glow: 0.18 });
   const joint = card("#58d0c9", { glow: 0.6 });
-  const makeArm = (side: number, z: number, base: number, back: number, ph: number) => {
+  const makeArm = (side: number, z: number, back: number, ph: number) => {
     const L1 = 1.5;
     const L2 = 1.55;
     const x0 = side * 2.75;
-    const y0 = base + 0.75;
-    g.add(solid(new THREE.CylinderGeometry(0.3, 0.42, 0.75, 12), shell, x0, base + 0.3, z), solid(new THREE.CylinderGeometry(0.32, 0.32, 0.09, 12), joint, x0, base + 0.68, z));
+    const y0 = 0.75;
+    g.add(solid(new THREE.CylinderGeometry(0.3, 0.42, 0.75, 12), shell, x0, 0.3, z), solid(new THREE.CylinderGeometry(0.32, 0.32, 0.09, 12), joint, x0, 0.68, z));
     const limb = (L: number, r: number) => {
       const o = new THREE.Group();
       o.add(solid(new THREE.CapsuleGeometry(r, L - r, 4, 10).translate(0, L / 2, 0), shell), solid(new THREE.CylinderGeometry(r * 1.12, r * 1.12, r * 2.5, 12).rotateX(Math.PI / 2), joint));
@@ -135,32 +135,30 @@ function robots(world: THREE.Group): Tick {
     };
     arms.push({ set, x: side * 0.55, y: back, ph });
   };
-  // One table in front, one raised a little behind
-  ([[1.35, 0, 1], [-1.5, 0.75, 0]] as const).forEach(([z, base, who], i) => {
-    if (base) g.add(solid(new THREE.BoxGeometry(w - 0.4, base, 2.5), card("#8a6248"), 0, base / 2, z));
-    g.add(solid(new THREE.BoxGeometry(4.1, 0.5, 1.25), card("#2b3a78"), 0.1, base + 1, z), solid(new THREE.BoxGeometry(3, 0.75, 0.9), card("#2a3036"), 0.1, base + 0.38, z), solid(new THREE.BoxGeometry(4.1, 0.09, 1.28), card("#ffd98a", { glow: 0.9 }), 0.1, base + 0.72, z));
-    const look = TABLE[who];
-    // Face down, and very happy about it
-    g.add(at(standee(4.2, 1.3, (p) => {
-      p.line(look.trousers, [[0.5, 0.3], [1.85, 0.24]], 0.36, 0.02);
-      p.puffs("#f4efe4", [[1.98, 0.26, 0.17]], undefined, 0.02);
-      p.puffs(look.jacket, [[-0.75, 0.34, 0.3], [-0.2, 0.4, 0.34], [0.35, 0.36, 0.32]], 0.05, 0.02);
-      p.line(look.jacket, [[-0.6, 0.3], [-1.15, 0.13], [-1.7, 0.12]], 0.18, 0.02);
-      p.disc(look.skin, -1.78, 0.13, 0.09, undefined, 0.01);
-      p.puffs("#fbfbf8", [[-1.3, 0.12, 0.16], [-1.05, 0.12, 0.16]], undefined, 0.02);
-      if (look.longHair) p.puffs(look.hair, [[-1.08, 0.62, 0.3], [-0.84, 0.44, 0.2], [-0.72, 0.3, 0.14]], undefined, 0.02);
-      p.disc(look.skin, -1.18, 0.5, 0.29, 0.28, 0.02);
-      p.puffs(look.hair, look.longHair ? [[-1.2, 0.76, 0.17], [-0.98, 0.7, 0.18]] : [[-1.22, 0.76, 0.14], [-1.02, 0.72, 0.16], [-0.92, 0.56, 0.12]], undefined, 0.01);
-      // Eyes shut
-      p.line(C.ink, [[-1.42, 0.55], [-1.36, 0.51], [-1.3, 0.55]], 0.032, 0);
-      p.line(C.ink, [[-1.2, 0.55], [-1.14, 0.51], [-1.08, 0.55]], 0.032, 0);
-      p.line("#a8483c", [[-1.37, 0.4], [-1.27, 0.34], [-1.16, 0.4]], 0.035, 0);
-      p.disc("rgba(230,90,70,.4)", -1.42, 0.43, 0.05, undefined, 0);
-      p.disc("rgba(230,90,70,.4)", -1.07, 0.43, 0.05, undefined, 0);
-    }, { res: 170 }), 0.1, base + 1.24, z + 0.1));
-    makeArm(-1, z - 0.15, base, base + 2.02, i * 1.3);
-    makeArm(1, z - 0.15, base, base + 1.98, i * 1.3 + 1.6);
-  });
+  // One table, in the middle of the room
+  const z = 0.9;
+  g.add(solid(new THREE.BoxGeometry(4.1, 0.5, 1.25), card("#2b3a78"), 0.1, 1, z), solid(new THREE.BoxGeometry(3, 0.75, 0.9), card("#2a3036"), 0.1, 0.38, z), solid(new THREE.BoxGeometry(4.1, 0.09, 1.28), card("#ffd98a", { glow: 0.9 }), 0.1, 0.72, z));
+  const look = TABLE[1];
+  // Face down, and very happy about it
+  g.add(at(standee(4.2, 1.3, (p) => {
+    p.line(look.trousers, [[0.5, 0.3], [1.85, 0.24]], 0.36, 0.02);
+    p.puffs("#f4efe4", [[1.98, 0.26, 0.17]], undefined, 0.02);
+    p.puffs(look.jacket, [[-0.75, 0.34, 0.3], [-0.2, 0.4, 0.34], [0.35, 0.36, 0.32]], 0.05, 0.02);
+    p.line(look.jacket, [[-0.6, 0.3], [-1.15, 0.13], [-1.7, 0.12]], 0.18, 0.02);
+    p.disc(look.skin, -1.78, 0.13, 0.09, undefined, 0.01);
+    p.puffs("#fbfbf8", [[-1.3, 0.12, 0.16], [-1.05, 0.12, 0.16]], undefined, 0.02);
+    if (look.longHair) p.puffs(look.hair, [[-1.08, 0.62, 0.3], [-0.84, 0.44, 0.2], [-0.72, 0.3, 0.14]], undefined, 0.02);
+    p.disc(look.skin, -1.18, 0.5, 0.29, 0.28, 0.02);
+    p.puffs(look.hair, look.longHair ? [[-1.2, 0.76, 0.17], [-0.98, 0.7, 0.18]] : [[-1.22, 0.76, 0.14], [-1.02, 0.72, 0.16], [-0.92, 0.56, 0.12]], undefined, 0.01);
+    // Eyes shut
+    p.line(C.ink, [[-1.42, 0.55], [-1.36, 0.51], [-1.3, 0.55]], 0.032, 0);
+    p.line(C.ink, [[-1.2, 0.55], [-1.14, 0.51], [-1.08, 0.55]], 0.032, 0);
+    p.line("#a8483c", [[-1.37, 0.4], [-1.27, 0.34], [-1.16, 0.4]], 0.035, 0);
+    p.disc("rgba(230,90,70,.4)", -1.42, 0.43, 0.05, undefined, 0);
+    p.disc("rgba(230,90,70,.4)", -1.07, 0.43, 0.05, undefined, 0);
+  }, { res: 170 }), 0.1, 1.24, z + 0.1));
+  makeArm(-1, z - 0.15, 2.02, 0);
+  makeArm(1, z - 0.15, 1.98, 1.6);
   const lamps = [-2.2, 0, 2.2].map((x) => solid(new THREE.SphereGeometry(0.2, 10, 8), card("#ffe7b0", { glow: 0.9 }), x, H - 0.6, -0.6));
   g.add(...lamps);
   return (t) => {

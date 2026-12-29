@@ -162,7 +162,7 @@ export const STOPS: Stop[] = [
   {
     id: "palace-hotel",
     name: "The Palace Hotel",
-    line: "Robot massages. Nobody in them, either.",
+    line: "A robot massage for Mom. Nobody in that one, either.",
     invite: "Catch the N back downtown",
     travelling: "Taking the N downtown",
     n: 471,

@@ -42,7 +42,7 @@ const HEROES: Record<string, { at: [x: number, y: number, n: number]; bearing: n
   "little-saint": { at: [10, 2.5, 185.8], bearing: 270, tilt: 11, dist: 17.5, wide: 7.4, tall: [10, 2.2, 187.6] },
   "blue-heron-lake": { at: [-4, 2.5, 6], bearing: 90, tilt: 13, dist: 22, wide: 9 },
   "ocean-beach": { at: [-0.9, 1.9, 113], bearing: 148, tilt: 10, dist: 15.5, tall: [-0.6, 2.2, 113.5] },
-  "palace-hotel": { at: [-8.6, 2.6, 0], bearing: 180, tilt: 14, dist: 15, wide: 8 },
+  "palace-hotel": { at: [-8.6, 2.5, 0], bearing: 180, tilt: 13, dist: 12.6, wide: 7.6 },
   "pied-piper": { at: [8.6, 2.7, 0], bearing: 180, tilt: 12, dist: 15, wide: 7.6 },
 };
 
