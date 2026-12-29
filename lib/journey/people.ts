@@ -16,6 +16,10 @@ export type Look = {
   /** Peak of a cap. */
   cap?: string;
   sunglasses?: boolean;
+  /** Colour of the sunglasses, when not black. */
+  lens?: string;
+  /** Clear glasses, with frames in this colour. */
+  glasses?: string;
   scarf?: string;
   trousers: string;
   /** 1 is average height. */
@@ -33,6 +37,23 @@ export const CITY: [Look, Look] = [
 export const COAST: [Look, Look] = [
   { ...tall, jacket: "#3f4b5e", quilted: "#2c3546", hood: "#3f4b5e", knitHat: { main: "#d9482c", pattern: "#f3e6d2" }, trousers: "#57606b" },
   { ...silver, jacket: "#2e2a33", hood: "#2e2a33", cap: "#ee93ad", trousers: "#23222b" },
+];
+
+/** Out walking in Mendocino, on the bright days. */
+export const WALK: [Look, Look] = [
+  { ...tall, jacket: "#27303f", quilted: "#151b26", trousers: "#57606b", sunglasses: true, lens: "#c9772e" },
+  { ...silver, jacket: "#2b2630", cap: "#bd6d8b", scarf: "#9c2f3d", trousers: "#23222b" },
+];
+
+/** Lunch in Healdsburg and dinner at the Palace: coats off. */
+export const TABLE: [Look, Look] = [
+  { ...tall, jacket: "#5d7488", trousers: "#3c4652" },
+  { ...silver, jacket: "#cfc3b8", scarf: "#2a9a94", glasses: "#4a2f2a", trousers: "#23222b" },
+];
+/** The park and Ocean Beach. */
+export const PARK: [Look, Look] = [
+  { ...tall, jacket: "#c3cbb4", cap: "#6f7a75", trousers: "#57606b" },
+  { ...silver, jacket: "#26232b", quilted: "#3d3944", cap: "#bd6d8b", scarf: "#9c2f3d", trousers: "#1f1e26" },
 ];
 
 export const DOG = { coat: "#f3dfc0", patch: "#d9a872", bandana: "#3f77c4", stripe: "#e2502e", leash: "#2f7fe0" };

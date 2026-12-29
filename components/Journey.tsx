@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Engine, Frame } from "@/lib/journey/engine";
-import { LAST_BOOK_STOP, MAP_STOP, STOPS } from "@/lib/journey/stops";
+import { LAST_BOOK_STOP, MAP_STOP, STOPS, stepOf, stopAt } from "@/lib/journey/stops";
 
 type View = { stop: number; moving: boolean; target: number; map: boolean; passing: string };
 
 /** Stops that have a place on the map: not the cover, the zoom out or the last page. */
-const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, MAP_STOP);
+const PLACES = STOPS.map((s, i) => ({ ...s, i })).slice(1, MAP_STOP).filter((s) => s.pin !== "");
 /** Where the dotted line goes after the last place. Its pin sits after all the stops. */
 const ONWARD = STOPS.length;
 
@@ -155,6 +155,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
   if (view.passing && view.passing !== lastPassed) setLastPassed(view.passing);
 
   const here = STOPS[view.stop];
+  const part = stepOf(view.stop);
   const last = view.stop === STOPS.length - 1;
   const wide = view.stop === MAP_STOP && !view.moving;
   const forward = view.target >= view.stop;
@@ -180,7 +181,8 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
       <canvas ref={canvas} aria-label="A pop-up card that opens into a drive up the California coast" />
 
       <div className="slip" data-shown={state === "ready" && (view.map || (!view.moving && view.stop > 0))}>
-        <h1>{view.map ? "Our whole drive" : here.name}</h1>
+        {!view.map && part.steps > 1 && <p className="part">{part.chapter} <b>{part.step} of {part.steps}</b></p>}
+        <h1>{view.map ? "Our whole trip" : here.name}</h1>
         <p>{view.map ? "Pick a place to jump there." : here.line}</p>
       </div>
       <p className="passing" data-shown={view.passing !== "" && !view.map} aria-hidden="true">{view.passing || lastPassed}</p>
@@ -192,7 +194,9 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
             key={id}
             ref={(el) => { pins.current[k] = el; }}
             className="pin"
-            data-south={k < 4}
+            data-south={i <= stopAt("tomales-bay")}
+            data-left={["jenner", "ocean-beach"].includes(id)}
+            data-inland={id === "little-saint"}
             aria-current={i === view.stop || undefined}
             onClick={() => engine.current?.goTo(i)}
           >
@@ -218,9 +222,9 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
           {(view.stop > 0 || view.moving) && (
             <nav className="route" aria-label="Places along the way">
               <div className="road">
-                {STOPS.map((s, i) => (
-                  <button key={s.id} className="stop" data-passed={i <= view.stop} aria-label={s.name || "Front of the card"} aria-current={i === view.stop || undefined} onClick={() => engine.current?.goTo(i)}>
-                    <span aria-hidden="true">{s.name || "Front of the card"}</span>
+                {STOPS.map(({ id, name, chapter }, i) => (
+                  <button key={id} className="stop" data-step={!chapter} data-passed={i <= view.stop} aria-label={name || chapter} aria-current={i === view.stop || undefined} onClick={() => engine.current?.goTo(i)}>
+                    <span aria-hidden="true">{name || chapter}</span>
                   </button>
                 ))}
                 <div className="suv" ref={suv} aria-hidden="true">
