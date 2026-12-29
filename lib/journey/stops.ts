@@ -162,7 +162,7 @@ export const STOPS: Stop[] = [
   {
     id: "palace-hotel",
     name: "The Palace Hotel",
-    line: "Robot massages. Nobody in them, either.",
+    line: "A robot massage for Mom.",
     invite: "Catch the N back downtown",
     travelling: "Taking the N downtown",
     n: 471,
@@ -222,12 +222,12 @@ export const PASSING_LATER = [
 
 /** Chapters, and the stop each one starts at. */
 export const CHAPTERS = STOPS.flatMap((s, i) => (s.chapter ? [{ name: s.chapter, from: i }] : []));
-/** Which chapter a stop belongs to, and which step of it this is. */
-export function stepOf(stop: number) {
+/** The chapter a stop belongs to, if it shares the chapter with other stops. */
+export function chapterOf(stop: number) {
   let c = CHAPTERS.length - 1;
   while (c > 0 && CHAPTERS[c].from > stop) c--;
   const { name, from } = CHAPTERS[c];
-  return { chapter: name, step: stop - from + 1, steps: (CHAPTERS[c + 1]?.from ?? STOPS.length) - from };
+  return (CHAPTERS[c + 1]?.from ?? STOPS.length) - from > 1 ? name : "";
 }
 
 export function stopAt(id: string) {

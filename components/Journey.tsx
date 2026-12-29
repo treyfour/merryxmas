@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Engine, Frame } from "@/lib/journey/engine";
-import { LAST_BOOK_STOP, MAP_STOP, STOPS, stepOf, stopAt } from "@/lib/journey/stops";
+import { LAST_BOOK_STOP, MAP_STOP, STOPS, chapterOf, stopAt } from "@/lib/journey/stops";
 
 type View = { stop: number; moving: boolean; target: number; map: boolean; passing: string };
 
@@ -155,7 +155,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
   if (view.passing && view.passing !== lastPassed) setLastPassed(view.passing);
 
   const here = STOPS[view.stop];
-  const part = stepOf(view.stop);
+  const chapter = chapterOf(view.stop);
   const last = view.stop === STOPS.length - 1;
   const wide = view.stop === MAP_STOP && !view.moving;
   const forward = view.target >= view.stop;
@@ -181,7 +181,7 @@ export function Journey({ fonts }: { fonts: { display: string; cover: string } }
       <canvas ref={canvas} aria-label="A pop-up card that opens into a drive up the California coast" />
 
       <div className="slip" data-shown={state === "ready" && (view.map || (!view.moving && view.stop > 0))}>
-        {!view.map && part.steps > 1 && <p className="part">{part.chapter} <b>{part.step} of {part.steps}</b></p>}
+        {!view.map && chapter && <p className="part">{chapter}</p>}
         <h1>{view.map ? "Our whole trip" : here.name}</h1>
         <p>{view.map ? "Pick a place to jump there." : here.line}</p>
       </div>
